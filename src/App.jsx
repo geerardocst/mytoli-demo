@@ -2089,6 +2089,15 @@ function AdminView({ localInfo, setLocalInfo, items, refresh }) {
                 className="mt-2 text-xs text-gray-500"
               />
             </label>
+            <label className="block">
+              <span className="text-xs text-gray-500">Video corto (.mp4 URL)</span>
+              <input
+                placeholder="https://.../mi-video.mp4"
+                value={editing.video || ""}
+                onChange={(e) => setEditing((p) => ({ ...p, video: e.target.value }))}
+                className="mt-1 w-full rounded-xl bg-[#F2F3F5] px-3 py-2 text-sm outline-none"
+              />
+            </label>
 
             <div className="flex justify-end gap-2 pt-3 border-t border-gray-100">
               <button
