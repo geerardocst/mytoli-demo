@@ -1581,6 +1581,7 @@ function AdminView({ localInfo, setLocalInfo, items, refresh }) {
   const [editing, setEditing] = useState(null);
   const [saving, setSaving] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
+  const [filterCat, setFilterCat] = useState("all");
   const [session, setSession] = useState(null);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -1612,12 +1613,13 @@ function AdminView({ localInfo, setLocalInfo, items, refresh }) {
   )}`;
 
   const filteredItems = items.filter((item) => {
+    const matchCat = filterCat === "all" ? true : item.cat === filterCat;
     const q = searchTerm.trim().toLowerCase();
-    if (!q) return true;
-    return (
+    const matchQ =
+      !q ||
       (item.name_es || "").toLowerCase().includes(q) ||
-      (item.cat || "").toLowerCase().includes(q)
-    );
+      (item.cat || "").toLowerCase().includes(q);
+    return matchCat && matchQ;
   });
 
   const handleLogin = async (e) => {
@@ -1852,8 +1854,39 @@ function AdminView({ localInfo, setLocalInfo, items, refresh }) {
         </div>
 
         <div className="bg-white rounded-2xl p-5 border border-gray-200">
-          <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
-            <h2 className="font-bold text-sm">Platos ({filteredItems.length})</h2>
+          {/* Cabecera: Platos en negro + Botones de categoría + Nuevo plato */}
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="font-extrabold text-sm text-[#141414] mr-1">
+                Platos ({filteredItems.length})
+              </h2>
+              <button
+                type="button"
+                onClick={() => setFilterCat("all")}
+                className={`px-3 py-1 rounded-full text-xs font-bold transition ${
+                  filterCat === "all"
+                    ? "bg-[#141414] text-[#F4A602]"
+                    : "bg-[#F2F3F5] text-[#141414] hover:bg-gray-200"
+                }`}
+              >
+                Todos
+              </button>
+              {INITIAL_CATEGORIES.filter((c) => c.id !== "destacados").map((c) => (
+                <button
+                  key={c.id}
+                  type="button"
+                  onClick={() => setFilterCat(c.id)}
+                  className={`px-3 py-1 rounded-full text-xs font-bold transition ${
+                    filterCat === c.id
+                      ? "bg-[#141414] text-[#F4A602]"
+                      : "bg-[#F2F3F5] text-[#141414] hover:bg-gray-200"
+                  }`}
+                >
+                  {c.es}
+                </button>
+              ))}
+            </div>
+
             <div className="flex items-center gap-2">
               {items.length === 0 && (
                 <button
@@ -1868,7 +1901,7 @@ function AdminView({ localInfo, setLocalInfo, items, refresh }) {
               <button
                 onClick={() =>
                   setEditing({
-                    cat: "chilena",
+                    cat: filterCat !== "all" ? filterCat : "chilena",
                     name_es: "",
                     name_en: "",
                     name_pt: "",
@@ -1894,7 +1927,7 @@ function AdminView({ localInfo, setLocalInfo, items, refresh }) {
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             placeholder="🔍 Buscar plato o categoría..."
-            className="w-full mb-4 px-4 py-3 rounded-xl bg-white border border-gray-300 text-sm focus:outline-none focus:border-black"
+            className="w-full mb-4 px-4 py-3 rounded-xl bg-white border border-gray-300 text-sm text-[#141414] focus:outline-none focus:border-black"
           />
 
           <div className="space-y-2.5">
@@ -1903,7 +1936,7 @@ function AdminView({ localInfo, setLocalInfo, items, refresh }) {
                 key={item.id}
                 className="flex flex-wrap items-center justify-between gap-3 bg-[#F7F8FA] rounded-xl p-3"
               >
-                <div className="flex items-center gap-3 min-w-0">
+                <div className="flex items-center gap-3 min-w-0 text-left">
                   <div className="w-11 h-11 rounded-full bg-white overflow-hidden flex items-center justify-center border border-gray-200 shrink-0">
                     {item.image ? (
                       <img
@@ -1915,9 +1948,11 @@ function AdminView({ localInfo, setLocalInfo, items, refresh }) {
                       <ImageIcon className="w-4 h-4 text-gray-500" />
                     )}
                   </div>
-                  <div className="min-w-0">
-                    <p className="text-sm font-bold truncate">{item.name_es}</p>
-                    <p className="text-xs text-gray-500 tabular-nums">
+                  <div className="min-w-0 text-left">
+                    <p className="text-sm font-bold truncate text-[#141414] text-left">
+                      {item.name_es}
+                    </p>
+                    <p className="text-xs text-gray-500 tabular-nums text-left">
                       {formatCLP(item.price)} · {item.cat}
                     </p>
                   </div>
