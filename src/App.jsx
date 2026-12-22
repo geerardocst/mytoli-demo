@@ -954,6 +954,7 @@ function ClientView({ localInfo, items, mesa }) {
   const [activeTag, setActiveTag] = useState("all");
   const [query, setQuery] = useState("");
   const [selectedItem, setSelectedItem] = useState(null);
+  const [mediaSlide, setMediaSlide] = useState(0);
   const [cart, setCart] = useState({});
   const [showNote, setShowNote] = useState(false);
   const [starredIds, setStarredIds] = useState(() => {
@@ -1168,8 +1169,6 @@ function ClientView({ localInfo, items, mesa }) {
           </div>
         </nav>
 
-       
-
         {/* TÍTULO DE SECCIÓN (ENTRE LA BARRA NEGRA Y LAS CÁPSULAS) */}
         <section className="px-4 pt-4 pb-1 flex items-baseline justify-between">
           <h1
@@ -1185,7 +1184,7 @@ function ClientView({ localInfo, items, mesa }) {
           )}
         </section>
 
-        {/* CÁPSULAS SECUNDARIAS POR CONCEPTO */}
+        {/* CÁPSULAS SECUNDARIAS POR CONCEPTO (UNA SOLA FILA) */}
         <section className="pt-2 pb-3">
           <div className="flex items-center gap-2 overflow-x-auto px-4 pb-1">
             {moodTags.map((tag) => {
@@ -1209,6 +1208,26 @@ function ClientView({ localInfo, items, mesa }) {
             })}
           </div>
         </section>
+
+        {/* BUSCADOR DISCRETO */}
+        <section className="px-4 pb-3">
+          <div className="flex items-center gap-2 bg-white/85 border border-black/10 rounded-xl px-3 py-2">
+            <Search className="w-4 h-4 opacity-45 shrink-0" />
+            <input
+              type="text"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={t.search}
+              className="w-full bg-transparent text-xs outline-none placeholder:text-gray-400"
+            />
+            {query && (
+              <button onClick={() => setQuery("")} className="opacity-50">
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+        </section>
+
         {/* BANNER PROMOCIONAL */}
         <section className="px-4 pb-4">
           <div className="rounded-2xl overflow-hidden border border-black/10 shadow-sm">
@@ -1237,7 +1256,10 @@ function ClientView({ localInfo, items, mesa }) {
                 return (
                   <article
                     key={item.id}
-                    onClick={() => setSelectedItem(item)}
+                    onClick={() => {
+                      setSelectedItem(item);
+                      setMediaSlide(0);
+                    }}
                     className={`bg-white rounded-2xl overflow-hidden shadow-sm border border-black/5 flex flex-col cursor-pointer transition active:scale-[0.98] ${
                       !item.available ? "opacity-55" : ""
                     }`}
@@ -1301,12 +1323,13 @@ function ClientView({ localInfo, items, mesa }) {
           )}
         </section>
 
-        {/* MODAL DETALLE (ESTILO REFERENCIA AZUL) */}
+        {/* MODAL DETALLE (FULL WIDTH + MINI CARRUSEL FOTO / VIDEO CORTO) */}
         {selectedItem &&
           (() => {
             const isStarred = starredIds.includes(selectedItem.id);
             const votes = localStarCounts[selectedItem.id] ?? selectedItem.stars ?? 0;
             const rating = Math.min(5.0, 4.3 + votes * 0.05);
+            const hasVideo = Boolean(selectedItem.video);
 
             return (
               <div className="fixed inset-0 z-40 bg-black/60 flex items-end sm:items-center justify-center p-0 sm:p-4">
@@ -1314,33 +1337,72 @@ function ClientView({ localInfo, items, mesa }) {
                   className="w-full max-w-md rounded-t-[28px] sm:rounded-[28px] overflow-hidden shadow-2xl"
                   style={{ backgroundColor: cream }}
                 >
-                  <div className="px-5 pt-4 flex items-center justify-between">
+                  {/* MINI CARRUSEL FULL WIDTH */}
+                  <div className="relative w-full h-72 bg-[#ECE5D8]">
                     <button
                       onClick={() => setSelectedItem(null)}
-                      className="w-9 h-9 rounded-full bg-white/80 flex items-center justify-center"
+                      className="absolute top-4 left-4 z-10 w-9 h-9 rounded-full bg-white/90 shadow-md flex items-center justify-center"
                     >
-                      <ArrowLeft className="w-4 h-4" />
+                      <ArrowLeft className="w-4 h-4 text-[#141414]" />
                     </button>
-                  </div>
 
-                  <div className="flex justify-center py-3">
-                    <div className="w-48 h-48 rounded-full overflow-hidden shadow-xl bg-white flex items-center justify-center">
-                      {selectedItem.image ? (
-                        <img
-                          src={selectedItem.image}
-                          alt={getName(selectedItem)}
+                    <div
+                      className="w-full h-full flex overflow-x-auto snap-x snap-mandatory scroll-smooth"
+                      style={{ scrollbarWidth: "none" }}
+                      onScroll={(e) => {
+                        const idx = Math.round(
+                          e.currentTarget.scrollLeft / e.currentTarget.clientWidth
+                        );
+                        setMediaSlide(idx);
+                      }}
+                    >
+                      {/* Slide 1: Foto Full */}
+                      <div className="w-full h-full shrink-0 snap-center flex items-center justify-center">
+                        {selectedItem.image ? (
+                          <img
+                            src={selectedItem.image}
+                            alt={getName(selectedItem)}
+                            className="w-full h-full object-cover"
+                          />
+                        ) : (
+                          <span className="font-black text-black/30 tracking-widest">
+                            {localInfo.nombre}
+                          </span>
+                        )}
+                      </div>
+
+                      {/* Slide 2: Video corto */}
+                      <div className="w-full h-full shrink-0 snap-center bg-black flex items-center justify-center">
+                        <video
+                          src={selectedItem.video || "/video-demo.mp4"}
+                          poster={selectedItem.image || undefined}
+                          autoPlay
+                          loop
+                          muted
+                          playsInline
+                          controls={hasVideo}
                           className="w-full h-full object-cover"
                         />
-                      ) : (
-                        <span className="font-black text-gray-400">
-                          {localInfo.nombre}
-                        </span>
-                      )}
+                      </div>
+                    </div>
+
+                    {/* Puntitos indicadores */}
+                    <div className="absolute bottom-3 left-0 right-0 flex items-center justify-center gap-1.5 z-10">
+                      {[0, 1].map((dot) => (
+                        <span
+                          key={dot}
+                          className={`h-1.5 rounded-full transition-all ${
+                            mediaSlide === dot
+                              ? "w-5 bg-[#F4A602]"
+                              : "w-1.5 bg-white/75"
+                          }`}
+                        />
+                      ))}
                     </div>
                   </div>
 
                   {/* Nombre sobre el marco negro + estrella */}
-                  <div className="px-6 pb-3 flex items-center justify-between gap-3">
+                  <div className="px-6 pt-4 pb-3 flex items-center justify-between gap-3">
                     <h2
                       className="text-2xl font-serif font-bold leading-tight"
                       style={{ color: dark }}
