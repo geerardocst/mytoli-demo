@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   Search,
   Plus,
@@ -1158,7 +1159,9 @@ function ClientView({ localInfo, items, mesa }) {
                     {pill.label}
                   </span>
                   {active && (
-                    <span
+                    <motion.span
+                      layoutId="activeCatBar"
+                      transition={{ type: "spring", stiffness: 500, damping: 35 }}
                       className="absolute left-2 right-2 bottom-0 h-[3px] rounded-t-full"
                       style={{ backgroundColor: brand }}
                     />
@@ -1254,13 +1257,17 @@ function ClientView({ localInfo, items, mesa }) {
                 const rating = Math.min(5.0, 4.3 + votes * 0.05);
 
                 return (
-                  <article
+                  <motion.article
                     key={item.id}
+                    initial={{ opacity: 0, y: 12 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    whileTap={{ scale: 0.96 }}
+                    transition={{ duration: 0.18 }}
                     onClick={() => {
                       setSelectedItem(item);
                       setMediaSlide(0);
                     }}
-                    className={`bg-white rounded-2xl overflow-hidden shadow-sm border border-black/5 flex flex-col cursor-pointer transition active:scale-[0.98] ${
+                    className={`bg-white rounded-2xl overflow-hidden shadow-sm border border-black/5 flex flex-col cursor-pointer ${
                       !item.available ? "opacity-55" : ""
                     }`}
                   >
@@ -1316,7 +1323,7 @@ function ClientView({ localInfo, items, mesa }) {
                         </button>
                       </div>
                     </div>
-                  </article>
+                  </motion.article>
                 );
               })}
             </div>
@@ -1324,7 +1331,8 @@ function ClientView({ localInfo, items, mesa }) {
         </section>
 
         {/* MODAL DETALLE (FULL WIDTH + MINI CARRUSEL FOTO / VIDEO CORTO) */}
-        {selectedItem &&
+        <AnimatePresence>
+          {selectedItem &&
           (() => {
             const isStarred = starredIds.includes(selectedItem.id);
             const votes = localStarCounts[selectedItem.id] ?? selectedItem.stars ?? 0;
@@ -1332,8 +1340,19 @@ function ClientView({ localInfo, items, mesa }) {
             const hasVideo = Boolean(selectedItem.video);
 
             return (
-              <div className="fixed inset-0 z-40 bg-black/60 flex items-end sm:items-center justify-center p-0 sm:p-4">
-                <div
+              <motion.div
+                key="selected-item-modal"
+                initial={{ opacity: 0, backdropFilter: "blur(0px)" }}
+                animate={{ opacity: 1, backdropFilter: "blur(6px)" }}
+                exit={{ opacity: 0, backdropFilter: "blur(0px)" }}
+                transition={{ duration: 0.2 }}
+                className="fixed inset-0 z-40 bg-black/60 flex items-end sm:items-center justify-center p-0 sm:p-4"
+              >
+                <motion.div
+                  initial={{ y: "100%" }}
+                  animate={{ y: 0 }}
+                  exit={{ y: "100%" }}
+                  transition={{ type: "spring", stiffness: 300, damping: 32 }}
                   className="w-full max-w-md rounded-t-[28px] sm:rounded-[28px] overflow-hidden shadow-2xl"
                   style={{ backgroundColor: cream }}
                 >
@@ -1480,15 +1499,28 @@ function ClientView({ localInfo, items, mesa }) {
                       </button>
                     </div>
                   </div>
-                </div>
-              </div>
+                </motion.div>
+              </motion.div>
             );
           })()}
+        </AnimatePresence>
 
         {/* MODAL MI PEDIDO */}
-        {showNote && (
-          <div className="fixed inset-0 z-40 bg-black/60 flex items-end sm:items-center justify-center">
-            <div
+        <AnimatePresence>
+          {showNote && (
+          <motion.div
+            key="order-note-modal"
+            initial={{ opacity: 0, backdropFilter: "blur(0px)" }}
+            animate={{ opacity: 1, backdropFilter: "blur(6px)" }}
+            exit={{ opacity: 0, backdropFilter: "blur(0px)" }}
+            transition={{ duration: 0.2 }}
+            className="fixed inset-0 z-40 bg-black/60 flex items-end sm:items-center justify-center"
+          >
+            <motion.div
+              initial={{ y: "100%" }}
+              animate={{ y: 0 }}
+              exit={{ y: "100%" }}
+              transition={{ type: "spring", stiffness: 300, damping: 32 }}
               className="w-full max-w-md rounded-t-[28px] sm:rounded-[28px] p-6 max-h-[85vh] flex flex-col"
               style={{ backgroundColor: cream, color: dark }}
             >
@@ -1568,9 +1600,10 @@ function ClientView({ localInfo, items, mesa }) {
                   </button>
                 </div>
               )}
-            </div>
-          </div>
-        )}
+            </motion.div>
+          </motion.div>
+          )}
+        </AnimatePresence>
       </div>
     </div>
   );
