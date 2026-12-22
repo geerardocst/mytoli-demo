@@ -1692,6 +1692,7 @@ function AdminView({ localInfo, setLocalInfo, items, refresh }) {
       available: editing.available ?? true,
       featured: editing.featured ?? false,
       image: editing.image || "",
+      video: editing.video || "",
     };
 
     if (editing.id) {
@@ -1710,6 +1711,16 @@ function AdminView({ localInfo, setLocalInfo, items, refresh }) {
     const reader = new FileReader();
     reader.onload = () => {
       setEditing((prev) => ({ ...prev, image: reader.result }));
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleVideoUpload = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      setEditing((prev) => ({ ...prev, video: reader.result }));
     };
     reader.readAsDataURL(file);
   };
@@ -2097,6 +2108,16 @@ function AdminView({ localInfo, setLocalInfo, items, refresh }) {
                 onChange={(e) => setEditing((p) => ({ ...p, video: e.target.value }))}
                 className="mt-1 w-full rounded-xl bg-[#F2F3F5] px-3 py-2 text-sm outline-none"
               />
+              <input
+                type="file"
+                accept="video/*"
+                onChange={handleVideoUpload}
+                disabled={uploadingVideo}
+                className="mt-2 text-xs text-gray-500"
+              />
+              {uploadingVideo && (
+                <span className="mt-1 block text-xs text-gray-500">Subiendo video...</span>
+              )}
             </label>
 
             <div className="flex justify-end gap-2 pt-3 border-t border-gray-100">
