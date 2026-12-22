@@ -1168,30 +1168,7 @@ function ClientView({ localInfo, items, mesa }) {
           </div>
         </nav>
 
-        {/* CÁPSULAS SECUNDARIAS POR CONCEPTO (ESTILO FOR YOU) */}
-        <section className="pt-3.5 pb-1">
-          <div className="flex items-center gap-2 overflow-x-auto px-4 pb-1">
-            {moodTags.map((tag) => {
-              const active = activeTag === tag.id;
-              return (
-                <button
-                  key={tag.id}
-                  onClick={() => {
-                    setActiveTag(tag.id);
-                    if (tag.id !== "all") setActiveCat("all");
-                  }}
-                  className={`px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap shrink-0 transition ${
-                    active
-                      ? "bg-[#141414] text-[#F4A602]"
-                      : "bg-black/5 text-[#141414]/75 hover:bg-black/10"
-                  }`}
-                >
-                  {tag[lang] || tag.es}
-                </button>
-              );
-            })}
-          </div>
-        </section>
+       
 
         {/* TÍTULO DE SECCIÓN (ENTRE LA BARRA NEGRA Y LAS CÁPSULAS) */}
         <section className="px-4 pt-4 pb-1 flex items-baseline justify-between">
