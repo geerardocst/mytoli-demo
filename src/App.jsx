@@ -1580,6 +1580,7 @@ function ClientView({ localInfo, items, mesa }) {
 function AdminView({ localInfo, setLocalInfo, items, refresh }) {
   const [editing, setEditing] = useState(null);
   const [saving, setSaving] = useState(false);
+  const [uploadingVideo, setUploadingVideo] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
   const [filterCat, setFilterCat] = useState("all");
   const [session, setSession] = useState(null);
@@ -1715,14 +1716,32 @@ function AdminView({ localInfo, setLocalInfo, items, refresh }) {
     reader.readAsDataURL(file);
   };
 
-  const handleVideoUpload = (e) => {
+  const handleVideoUpload = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      setEditing((prev) => ({ ...prev, video: reader.result }));
-    };
-    reader.readAsDataURL(file);
+
+    if (file.size > 15 * 1024 * 1024) {
+      alert("El video es muy pesado. Intenta con uno de menos de 15 MB.");
+      return;
+    }
+
+    setUploadingVideo(true);
+    const ext = file.name.split(".").pop() || "mp4";
+    const fileName = `${LOCAL_SLUG}/${Date.now()}.${ext}`;
+
+    const { error } = await supabase.storage
+      .from("videos")
+      .upload(fileName, file, { contentType: file.type, upsert: true });
+
+    if (error) {
+      alert("Error al subir el video: " + error.message);
+      setUploadingVideo(false);
+      return;
+    }
+
+    const { data } = supabase.storage.from("videos").getPublicUrl(fileName);
+    setEditing((prev) => ({ ...prev, video: data.publicUrl }));
+    setUploadingVideo(false);
   };
 
   if (authLoading) {
