@@ -1825,7 +1825,9 @@ function AdminView({ localInfo, setLocalInfo, items, refresh }) {
       <main className="max-w-4xl mx-auto px-5 py-6 space-y-6">
         <div className="grid md:grid-cols-3 gap-5">
           <div className="md:col-span-2 bg-white rounded-2xl p-5 border border-gray-200 space-y-3">
-            <h2 className="font-bold text-sm">Datos del local</h2>
+            <h2 className="font-extrabold text-sm text-[#141414] mb-4">
+              Datos del local
+            </h2>
             <div className="grid sm:grid-cols-2 gap-3">
               <label className="block">
                 <span className="text-xs text-gray-500">Nombre</span>
