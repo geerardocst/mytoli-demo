@@ -6,7 +6,6 @@ import {
   ShoppingBag,
   X,
   ArrowLeft,
-  ArrowRight,
   QrCode,
   Download,
   Trash2,
@@ -34,23 +33,25 @@ const INITIAL_LOCAL = {
 
 const INITIAL_CATEGORIES = [
   { id: "destacados", es: "Destacados", en: "Popular", pt: "Destaques" },
-  { id: "platos", es: "Platos del Día", en: "Daily Specials", pt: "Pratos do Dia" },
-  { id: "caseros", es: "Comida Casera", en: "Homemade", pt: "Comida Caseira" },
-  { id: "acompanamientos", es: "Acompañamientos", en: "Sides", pt: "Acompanhamentos" },
-  { id: "bebidas", es: "Bebidas", en: "Drinks", pt: "Bebidas" },
+  { id: "chilena", es: "Comida Chilena", en: "Chilean Food", pt: "Comida Chilena" },
+  { id: "vegetarianos", es: "Vegetarianos", en: "Vegetarian", pt: "Vegetarianos" },
+  { id: "empanadas", es: "Empanadas", en: "Empanadas", pt: "Empanadas" },
+  { id: "ensaladas", es: "Ensaladas", en: "Salads", pt: "Saladas" },
   { id: "postres", es: "Postres", en: "Desserts", pt: "Sobremesas" },
+  { id: "bebestibles", es: "Bebestibles", en: "Drinks", pt: "Bebidas" },
 ];
 
 const SEED_ITEMS = [
+  /* ===== COMIDA CHILENA MY TOLI ===== */
   {
     local_slug: LOCAL_SLUG,
-    cat: "caseros",
-    name_es: "Pollo Arvejado Casero",
-    name_en: "Homemade Chicken & Peas",
-    name_pt: "Frango Caseiro com Ervilhas",
-    desc_es: "Tuto de pollo cocinado a fuego lento en salsa de tomate, zanahoria, arvejas y arroz graneado.",
-    desc_en: "Slow-cooked chicken thigh in tomato sauce with carrots, peas and fluffy rice.",
-    desc_pt: "Coxa de frango cozida lentamente ao molho de tomate com cenoura, ervilhas e arroz.",
+    cat: "chilena",
+    name_es: "Pastel de Choclo",
+    name_en: "Traditional Corn Pie",
+    name_pt: "Torta de Milho Tradicional",
+    desc_es: "Choclo, carne, pollo, huevos, cebolla, aceitunas y orégano.",
+    desc_en: "Sweet corn pie with beef, chicken, egg, onion, olives and oregano.",
+    desc_pt: "Torta de milho com carne, frango, ovo, cebola, azeitonas e orégano.",
     price: 7990,
     available: true,
     featured: true,
@@ -58,27 +59,141 @@ const SEED_ITEMS = [
   },
   {
     local_slug: LOCAL_SLUG,
-    cat: "caseros",
-    name_es: "Pastel de Choclo Tradicional",
-    name_en: "Traditional Corn Pie",
-    name_pt: "Torta de Milho Tradicional",
-    desc_es: "Pino de carne molida, pollo, aceituna, huevo duro y cubierta dorada de pastelera de choclo.",
-    desc_en: "Seasoned beef, chicken, olive and egg topped with golden sweet corn crust.",
-    desc_pt: "Recheio de carne moída, frango, azeitona e ovo com cobertura dourada de milho.",
-    price: 8990,
+    cat: "chilena",
+    name_es: "Pastel de Papa",
+    name_en: "Chilean Shepherd's Pie",
+    name_pt: "Escondidinho Chileno",
+    desc_es: "Papa natural, carne, pollo, huevos, cebolla, aceitunas y orégano.",
+    desc_en: "Mashed potato pie with beef, chicken, egg, onion, olives and oregano.",
+    desc_pt: "Purê de batata gratinado com carne, frango, ovo, cebola, azeitonas e orégano.",
+    price: 7200,
+    available: true,
+    featured: false,
+    image: "",
+  },
+  {
+    local_slug: LOCAL_SLUG,
+    cat: "chilena",
+    name_es: "Lasaña Boloñesa",
+    name_en: "Bolognese Lasagna",
+    name_pt: "Lasanha à Bolonhesa",
+    desc_es: "Carne de vacuno, placas de lasaña, salsa de tomate, cebolla, ajo y orégano.",
+    desc_en: "Beef, lasagna sheets, tomato sauce, onion, garlic and oregano.",
+    desc_pt: "Carne bovina, massa de lasanha, molho de tomate, cebola, alho e orégano.",
+    price: 7100,
+    available: true,
+    featured: false,
+    image: "",
+  },
+  {
+    local_slug: LOCAL_SLUG,
+    cat: "chilena",
+    name_es: "Pasta a la Boloñesa",
+    name_en: "Bolognese Pasta",
+    name_pt: "Macarrão à Bolonhesa",
+    desc_es: "Tallarines, carne, salsa de tomate, zanahoria, cebolla y pimentón.",
+    desc_en: "Spaghetti with beef, tomato sauce, carrot, onion and bell pepper.",
+    desc_pt: "Espaguete com carne, molho de tomate, cenoura, cebola e pimentão.",
+    price: 6800,
     available: true,
     featured: true,
     image: "",
   },
   {
     local_slug: LOCAL_SLUG,
-    cat: "platos",
-    name_es: "Charquicán con Huevo Frito",
-    name_en: "Beef & Veggie Stew with Fried Egg",
-    name_pt: "Ensopado de Carne com Ovo Frito",
-    desc_es: "Zapallo, papa, acelga, choclo y carne picada, coronado con huevo frito casero.",
-    desc_en: "Pumpkin, potato, chard, corn and minced beef stew topped with a fried egg.",
-    desc_pt: "Abóbora, batata, acelga, milho e carne picada com ovo frito caseiro.",
+    cat: "chilena",
+    name_es: "Pollo Arvejado + Guarnición",
+    name_en: "Chicken & Peas Stew + Side",
+    name_pt: "Frango com Ervilhas + Acompanhamento",
+    desc_es: "Tuto de pollo, arroz, papa, arvejas, salsa de tomate, ajo y cebolla.",
+    desc_en: "Chicken thigh, rice, potato, peas, tomato sauce, garlic and onion.",
+    desc_pt: "Coxa de frango, arroz, batata, ervilhas, molho de tomate, alho e cebola.",
+    price: 7200,
+    available: true,
+    featured: false,
+    image: "",
+  },
+  {
+    local_slug: LOCAL_SLUG,
+    cat: "chilena",
+    name_es: "Pollo al Jugo + Guarnición",
+    name_en: "Braised Chicken + Side",
+    name_pt: "Frango ao Molho + Acompanhamento",
+    desc_es: "Pollo, arroz, papa natural, zanahoria, cebolla, pimentón, orégano y ajo.",
+    desc_en: "Chicken, rice, potato, carrot, onion, bell pepper, oregano and garlic.",
+    desc_pt: "Frango, arroz, batata, cenoura, cebola, pimentão, orégano e alho.",
+    price: 7100,
+    available: true,
+    featured: false,
+    image: "",
+  },
+  {
+    local_slug: LOCAL_SLUG,
+    cat: "chilena",
+    name_es: "Carne al Jugo + Guarnición",
+    name_en: "Braised Beef + Side",
+    name_pt: "Carne ao Molho + Acompanhamento",
+    desc_es: "Carne de vacuno, arroz, papa natural, zanahoria y trilogía de pimentón.",
+    desc_en: "Slow-braised beef, rice, potato, carrot and tri-color bell peppers.",
+    desc_pt: "Carne bovina ao molho, arroz, batata, cenoura e pimentões coloridos.",
+    price: 7990,
+    available: true,
+    featured: false,
+    image: "",
+  },
+
+  /* ===== PLATOS VEGETARIANOS ===== */
+  {
+    local_slug: LOCAL_SLUG,
+    cat: "vegetarianos",
+    name_es: "Lasaña Boloñesa Vegetariana",
+    name_en: "Vegetarian Bolognese Lasagna",
+    name_pt: "Lasanha Bolonhesa Vegetariana",
+    desc_es: "Carne de soya, placas de lasaña, salsa de tomate, cebolla, ajo y orégano.",
+    desc_en: "Soy meat, lasagna sheets, tomato sauce, onion, garlic and oregano.",
+    desc_pt: "Proteína de soja, massa de lasanha, molho de tomate, cebola, alho e orégano.",
+    price: 6500,
+    available: true,
+    featured: false,
+    image: "",
+  },
+  {
+    local_slug: LOCAL_SLUG,
+    cat: "vegetarianos",
+    name_es: "Lentejas (sin carne)",
+    name_en: "Homemade Lentil Stew",
+    name_pt: "Lentilhas Caseiras (sem carne)",
+    desc_es: "Lentejas, arroz, sal, ajo, cebolla y orégano.",
+    desc_en: "Lentils, rice, salt, garlic, onion and oregano.",
+    desc_pt: "Lentilhas, arroz, sal, alho, cebola e orégano.",
+    price: 6990,
+    available: true,
+    featured: false,
+    image: "",
+  },
+  {
+    local_slug: LOCAL_SLUG,
+    cat: "vegetarianos",
+    name_es: "Garbanzos (sin carne)",
+    name_en: "Chickpea Stew (meatless)",
+    name_pt: "Grão-de-Bico (sem carne)",
+    desc_es: "Garbanzos, zapallo camote, cebolla, pimentón y zanahoria.",
+    desc_en: "Chickpeas, squash, onion, bell pepper and carrot.",
+    desc_pt: "Grão-de-bico, abóbora, cebola, pimentão e cenoura.",
+    price: 6800,
+    available: true,
+    featured: false,
+    image: "",
+  },
+  {
+    local_slug: LOCAL_SLUG,
+    cat: "vegetarianos",
+    name_es: "Porotos Granados con Mazamorra",
+    name_en: "Chilean Bean & Corn Stew",
+    name_pt: "Feijão com Milho Tradicional",
+    desc_es: "Porotos, choclo, cebolla, ajo, pimentón y orégano.",
+    desc_en: "Cranberry beans, corn, onion, garlic, bell pepper and oregano.",
+    desc_pt: "Feijão, milho, cebola, alho, pimentão e orégano.",
     price: 7500,
     available: true,
     featured: true,
@@ -86,14 +201,312 @@ const SEED_ITEMS = [
   },
   {
     local_slug: LOCAL_SLUG,
-    cat: "bebidas",
-    name_es: "Limonada Menta Jengibre",
-    name_en: "Mint Ginger Lemonade",
-    name_pt: "Limonada de Hortelã e Gengibre",
-    desc_es: "Preparada al momento, bien helada.",
-    desc_en: "Freshly squeezed, served ice cold.",
-    desc_pt: "Feita na hora, bem gelada.",
-    price: 2990,
+    cat: "vegetarianos",
+    name_es: "Tortilla de Verduras + Guarnición",
+    name_en: "Veggie Omelette + Side",
+    name_pt: "Omelete de Legumes + Acompanhamento",
+    desc_es: "Zanahoria, poroto verde, huevos, pimentón, ajo, arroz y papa.",
+    desc_en: "Carrot, green beans, eggs, bell pepper, garlic, rice and potato.",
+    desc_pt: "Cenoura, vagem, ovos, pimentão, alho, arroz e batata.",
+    price: 6490,
+    available: true,
+    featured: false,
+    image: "",
+  },
+  {
+    local_slug: LOCAL_SLUG,
+    cat: "vegetarianos",
+    name_es: "Tortilla de Verduras + Ensalada Surtida",
+    name_en: "Veggie Omelette + Mixed Salad",
+    name_pt: "Omelete de Legumes + Salada Mista",
+    desc_es: "Lechuga, poroto verde, zanahoria, palmitos, aceitunas y palta.",
+    desc_en: "Lettuce, green beans, carrot, hearts of palm, olives and avocado.",
+    desc_pt: "Alface, vagem, cenoura, palmito, azeitonas e abacate.",
+    price: 6490,
+    available: true,
+    featured: false,
+    image: "",
+  },
+  {
+    local_slug: LOCAL_SLUG,
+    cat: "vegetarianos",
+    name_es: "Budín de Zapallo Italiano + Guarnición",
+    name_en: "Zucchini Bake + Side",
+    name_pt: "Suflê de Abobrinha + Acompanhamento",
+    desc_es: "Zapallo italiano, arroz, papa, cebolla, pimentón, ajo y queso.",
+    desc_en: "Zucchini, rice, potato, onion, bell pepper, garlic and cheese.",
+    desc_pt: "Abobrinha, arroz, batata, cebola, pimentão, alho e queijo.",
+    price: 7200,
+    available: true,
+    featured: false,
+    image: "",
+  },
+  {
+    local_slug: LOCAL_SLUG,
+    cat: "vegetarianos",
+    name_es: "Budín de Zapallo Italiano + Ensalada Surtida",
+    name_en: "Zucchini Bake + Mixed Salad",
+    name_pt: "Suflê de Abobrinha + Salada Mista",
+    desc_es: "Lechuga, zanahoria, palmitos, aceitunas, palta y tomate.",
+    desc_en: "Lettuce, carrot, hearts of palm, olives, avocado and tomato.",
+    desc_pt: "Alface, cenoura, palmito, azeitonas, abacate e tomate.",
+    price: 6300,
+    available: true,
+    featured: false,
+    image: "",
+  },
+  {
+    local_slug: LOCAL_SLUG,
+    cat: "vegetarianos",
+    name_es: "Plato Vegetariano",
+    name_en: "Vegetarian Plate",
+    name_pt: "Prato Vegetariano",
+    desc_es: "Lechuga, zanahoria, palmitos, aceitunas, palta y huevo duro.",
+    desc_en: "Lettuce, carrot, hearts of palm, olives, avocado and boiled egg.",
+    desc_pt: "Alface, cenoura, palmito, azeitonas, abacate e ovo cozido.",
+    price: 6500,
+    available: true,
+    featured: false,
+    image: "",
+  },
+
+  /* ===== EMPANADAS DE HORNO ===== */
+  {
+    local_slug: LOCAL_SLUG,
+    cat: "empanadas",
+    name_es: "Empanada de Pino (carne picada)",
+    name_en: "Beef Pino Empanada",
+    name_pt: "Empanada de Carne Picada",
+    desc_es: "Empanada de horno rellena con pino tradicional de carne picada.",
+    desc_en: "Baked empanada filled with traditional chopped beef pino.",
+    desc_pt: "Empanada assada recheada com carne picada tradicional.",
+    price: 4300,
+    available: true,
+    featured: false,
+    image: "",
+  },
+  {
+    local_slug: LOCAL_SLUG,
+    cat: "empanadas",
+    name_es: "Empanada Pollo Queso",
+    name_en: "Chicken & Cheese Empanada",
+    name_pt: "Empanada de Frango e Queijo",
+    desc_es: "Empanada de horno rellena de pollo y queso derretido.",
+    desc_en: "Baked empanada stuffed with chicken and melted cheese.",
+    desc_pt: "Empanada assada recheada com frango e queijo derretido.",
+    price: 4300,
+    available: true,
+    featured: false,
+    image: "",
+  },
+  {
+    local_slug: LOCAL_SLUG,
+    cat: "empanadas",
+    name_es: "Empanada Champiñón Queso y Choclo",
+    name_en: "Mushroom, Cheese & Corn Empanada",
+    name_pt: "Empanada de Cogumelo, Queijo e Milho",
+    desc_es: "Empanada de horno rellena de champiñón, queso y choclo.",
+    desc_en: "Baked empanada filled with mushrooms, cheese and sweet corn.",
+    desc_pt: "Empanada assada recheada com cogumelos, queijo e milho.",
+    price: 4300,
+    available: true,
+    featured: false,
+    image: "",
+  },
+  {
+    local_slug: LOCAL_SLUG,
+    cat: "empanadas",
+    name_es: "Empanada Mechada Queso",
+    name_en: "Shredded Beef & Cheese Empanada",
+    name_pt: "Empanada de Carne Desfiada e Queijo",
+    desc_es: "Empanada de horno con carne mechada y queso.",
+    desc_en: "Baked empanada with shredded beef and melted cheese.",
+    desc_pt: "Empanada assada com carne desfiada e queijo.",
+    price: 4300,
+    available: true,
+    featured: false,
+    image: "",
+  },
+  {
+    local_slug: LOCAL_SLUG,
+    cat: "empanadas",
+    name_es: "Empanada Napolitana",
+    name_en: "Napolitana Empanada",
+    name_pt: "Empanada Napolitana",
+    desc_es: "Empanada de horno con relleno napolitano y masa dorada.",
+    desc_en: "Baked empanada with ham, cheese, tomato and oregano.",
+    desc_pt: "Empanada assada com presunto, queijo, tomate e orégano.",
+    price: 4300,
+    available: true,
+    featured: false,
+    image: "",
+  },
+  {
+    local_slug: LOCAL_SLUG,
+    cat: "empanadas",
+    name_es: "Empanada Queso Masa Horneada",
+    name_en: "Baked Cheese Empanada",
+    name_pt: "Empanada de Queijo Assada",
+    desc_es: "Empanada de horno rellena de queso.",
+    desc_en: "Classic baked empanada filled with melted cheese.",
+    desc_pt: "Empanada assada clássica recheada com queijo.",
+    price: 4300,
+    available: true,
+    featured: false,
+    image: "",
+  },
+  {
+    local_slug: LOCAL_SLUG,
+    cat: "empanadas",
+    name_es: "Pan Amasado (por unidad)",
+    name_en: "Homemade Bread Roll (each)",
+    name_pt: "Pão Amassado Caseiro (unidade)",
+    desc_es: "Pan amasado redondo, típico chileno, de corteza dorada y miga tierna.",
+    desc_en: "Traditional Chilean round homemade bread roll.",
+    desc_pt: "Pão redondo caseiro típico chileno, dourado e macio.",
+    price: 500,
+    available: true,
+    featured: false,
+    image: "",
+  },
+
+  /* ===== ENSALADAS INDIVIDUALES ===== */
+  {
+    local_slug: LOCAL_SLUG,
+    cat: "ensaladas",
+    name_es: "Ensalada Surtida Individual",
+    name_en: "Mixed Individual Salad",
+    name_pt: "Salada Mista Individual",
+    desc_es: "Lechuga, zanahoria rallada y tomate. Porción individual.",
+    desc_en: "Lettuce, grated carrot and tomato. Individual portion.",
+    desc_pt: "Alface, cenoura ralada e tomate. Porção individual.",
+    price: 2250,
+    available: true,
+    featured: false,
+    image: "",
+  },
+  {
+    local_slug: LOCAL_SLUG,
+    cat: "ensaladas",
+    name_es: "Ensalada de Lechuga Individual",
+    name_en: "Lettuce Salad",
+    name_pt: "Salada de Alface",
+    desc_es: "Lechuga en hojas, porción individual.",
+    desc_en: "Fresh leaf lettuce, individual portion.",
+    desc_pt: "Folhas de alface fresca, porção individual.",
+    price: 1550,
+    available: true,
+    featured: false,
+    image: "",
+  },
+  {
+    local_slug: LOCAL_SLUG,
+    cat: "ensaladas",
+    name_es: "Ensalada Tomate Individual",
+    name_en: "Tomato Salad",
+    name_pt: "Salada de Tomate",
+    desc_es: "Tomate en rodajas, porción individual.",
+    desc_en: "Sliced fresh tomato, individual portion.",
+    desc_pt: "Tomate em rodelas, porção individual.",
+    price: 1600,
+    available: true,
+    featured: false,
+    image: "",
+  },
+  {
+    local_slug: LOCAL_SLUG,
+    cat: "ensaladas",
+    name_es: "Ensalada Apio Palta",
+    name_en: "Celery & Avocado Salad",
+    name_pt: "Salada de Salsão e Abacate",
+    desc_es: "Apio fresco con trozos de palta. Porción individual.",
+    desc_en: "Fresh celery with diced avocado.",
+    desc_pt: "Salsão fresco com cubos de abacate.",
+    price: 2200,
+    available: true,
+    featured: false,
+    image: "",
+  },
+  {
+    local_slug: LOCAL_SLUG,
+    cat: "ensaladas",
+    name_es: "Choclo Lechuga Palta Individual",
+    name_en: "Corn, Lettuce & Avocado Salad",
+    name_pt: "Salada de Milho, Alface e Abacate",
+    desc_es: "Lechuga, choclo y palta. Porción individual.",
+    desc_en: "Lettuce, sweet corn and avocado.",
+    desc_pt: "Alface, milho e abacate.",
+    price: 2300,
+    available: true,
+    featured: false,
+    image: "",
+  },
+  {
+    local_slug: LOCAL_SLUG,
+    cat: "ensaladas",
+    name_es: "Ensalada Tomate Palta Individual",
+    name_en: "Tomato & Avocado Salad",
+    name_pt: "Salada de Tomate e Abacate",
+    desc_es: "Tomate y palta. Porción individual.",
+    desc_en: "Fresh tomato and avocado.",
+    desc_pt: "Tomate fresco e abacate.",
+    price: 2200,
+    available: true,
+    featured: false,
+    image: "",
+  },
+  {
+    local_slug: LOCAL_SLUG,
+    cat: "ensaladas",
+    name_es: "Ensalada Lechuga Palta Individual",
+    name_en: "Lettuce & Avocado Salad",
+    name_pt: "Salada de Alface e Abacate",
+    desc_es: "Lechuga y palta. Porción individual.",
+    desc_en: "Fresh lettuce and avocado.",
+    desc_pt: "Alface fresca e abacate.",
+    price: 2200,
+    available: true,
+    featured: false,
+    image: "",
+  },
+  {
+    local_slug: LOCAL_SLUG,
+    cat: "ensaladas",
+    name_es: "Ensalada Chilena Individual",
+    name_en: "Chilean Salad",
+    name_pt: "Salada Chilena",
+    desc_es: "Tomate en gajos con cebolla pluma, porción individual.",
+    desc_en: "Tomato wedges with thinly sliced onion.",
+    desc_pt: "Tomate em gomos com cebola fatiada.",
+    price: 2250,
+    available: true,
+    featured: false,
+    image: "",
+  },
+  {
+    local_slug: LOCAL_SLUG,
+    cat: "ensaladas",
+    name_es: "Ensalada de Choclo Individual",
+    name_en: "Sweet Corn Salad",
+    name_pt: "Salada de Milho",
+    desc_es: "Porción individual de granos de choclo lista para servir.",
+    desc_en: "Sweet corn kernels, ready to serve.",
+    desc_pt: "Porção individual de milho cozido.",
+    price: 1600,
+    available: true,
+    featured: false,
+    image: "",
+  },
+  {
+    local_slug: LOCAL_SLUG,
+    cat: "ensaladas",
+    name_es: "Ensalada de Pepino Individual",
+    name_en: "Cucumber Salad",
+    name_pt: "Salada de Pepino",
+    desc_es: "Pepino fresco en rodajas, porción individual.",
+    desc_en: "Fresh sliced cucumber, individual portion.",
+    desc_pt: "Pepino fresco em rodelas, porção individual.",
+    price: 1850,
     available: true,
     featured: false,
     image: "",
@@ -116,7 +529,6 @@ const UI = {
     showWaiter: "Muestra esta pantalla en caja o al garzón para pedir.",
     noResults: "No encontramos platos con esa búsqueda.",
     currencyNote: "",
-    addBtn: "Agregar",
   },
   en: {
     subtitle: "HOMEMADE FOOD",
@@ -133,7 +545,6 @@ const UI = {
     showWaiter: "Show this screen to your waiter to order.",
     noResults: "No dishes match your search.",
     currencyNote: "Prices in USD are approximate. Payment is charged in CLP.",
-    addBtn: "Add",
   },
   pt: {
     subtitle: "COMIDA CASEIRA",
@@ -150,11 +561,9 @@ const UI = {
     showWaiter: "Mostre esta tela ao garçom para fazer seu pedido.",
     noResults: "Nenhum prato encontrado.",
     currencyNote: "Valores em BRL são referenciais. A cobrança no local é em CLP.",
-    addBtn: "Adicionar",
   },
 };
 
-/* Banderas circulares en imagen */
 const FLAGS = [
   { code: "es", label: "ES", img: "https://flagcdn.com/w80/cl.png" },
   { code: "en", label: "EN", img: "https://flagcdn.com/w80/us.png" },
@@ -305,12 +714,10 @@ function ClientView({ localInfo, items, mesa }) {
 
   const moodTags = [
     { id: "all", es: "Para ti", en: "For You", pt: "Para você" },
-    { id: "almuerzo", es: "Almuerzo", en: "Lunch", pt: "Almoço" },
-    { id: "casero", es: "Caseros", en: "Homemade", pt: "Caseiros" },
-    { id: "rapido", es: "Rápidos", en: "Quick", pt: "Rápidos" },
-    { id: "veggie", es: "Veggie", en: "Veggie", pt: "Veggie" },
-    { id: "dulce", es: "Dulces", en: "Sweet", pt: "Doces" },
-    { id: "compartir", es: "Para compartir", en: "To share", pt: "Para dividir" },
+    { id: "chilena", es: "Chilena", en: "Chilean", pt: "Chilena" },
+    { id: "vegetarianos", es: "Veggie", en: "Veggie", pt: "Veggie" },
+    { id: "empanadas", es: "Horno", en: "Baked", pt: "Assadas" },
+    { id: "ensaladas", es: "Livianos", en: "Light", pt: "Leves" },
   ];
 
   const filteredItems = useMemo(() => {
@@ -321,14 +728,15 @@ function ClientView({ localInfo, items, mesa }) {
           : activeCat === "popular"
           ? item.featured
           : item.cat === activeCat;
+      const matchTag = activeTag === "all" ? true : item.cat === activeTag;
       const q = query.trim().toLowerCase();
       const matchQ =
         !q ||
         getName(item).toLowerCase().includes(q) ||
         getDesc(item).toLowerCase().includes(q);
-      return matchCat && matchQ;
+      return matchCat && matchTag && matchQ;
     });
-  }, [items, activeCat, query, lang]);
+  }, [items, activeCat, activeTag, query, lang]);
 
   const cartEntries = useMemo(() => {
     return Object.entries(cart)
@@ -371,11 +779,12 @@ function ClientView({ localInfo, items, mesa }) {
   const catIcons = {
     popular: Flame,
     all: LayoutGrid,
-    platos: UtensilsCrossed,
-    caseros: Soup,
-    acompanamientos: UtensilsCrossed,
-    bebidas: Coffee,
+    chilena: UtensilsCrossed,
+    vegetarianos: Soup,
+    empanadas: Flame,
+    ensaladas: LayoutGrid,
     postres: CakeSlice,
+    bebestibles: Coffee,
   };
 
   const categories = [
@@ -467,7 +876,10 @@ function ClientView({ localInfo, items, mesa }) {
               return (
                 <button
                   key={pill.id}
-                  onClick={() => setActiveCat(pill.id)}
+                  onClick={() => {
+                    setActiveCat(pill.id);
+                    setActiveTag("all");
+                  }}
                   className={`relative flex flex-col items-center justify-center gap-1 px-3 py-3 min-w-[68px] shrink-0 transition ${
                     active ? "text-[#F4A602]" : "text-white/65 hover:text-white"
                   }`}
@@ -496,7 +908,10 @@ function ClientView({ localInfo, items, mesa }) {
               return (
                 <button
                   key={tag.id}
-                  onClick={() => setActiveTag(tag.id)}
+                  onClick={() => {
+                    setActiveTag(tag.id);
+                    if (tag.id !== "all") setActiveCat("all");
+                  }}
                   className={`px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap shrink-0 transition ${
                     active
                       ? "bg-[#141414] text-[#F4A602]"
@@ -574,7 +989,6 @@ function ClientView({ localInfo, items, mesa }) {
                       !item.available ? "opacity-55" : ""
                     }`}
                   >
-                    {/* Imagen ancha superior redondeada */}
                     <div className="relative h-32 w-full bg-[#ECE5D8] flex items-center justify-center overflow-hidden">
                       {item.image ? (
                         <img
@@ -594,7 +1008,6 @@ function ClientView({ localInfo, items, mesa }) {
                       )}
                     </div>
 
-                    {/* Info inferior limpia */}
                     <div className="p-3 flex flex-col flex-1 justify-between">
                       <div>
                         <p className="text-[10px] font-bold uppercase tracking-wider text-gray-400">
@@ -613,7 +1026,7 @@ function ClientView({ localInfo, items, mesa }) {
                         <button
                           type="button"
                           onClick={(e) => handleStar(e, item)}
-                          className="w-7 h-7 rounded-full bg-[#F7F2E8] flex items-center justify-center gap-0.5 px-1.5"
+                          className="rounded-full bg-[#F7F2E8] flex items-center justify-center gap-0.5 px-2 py-1"
                           title="Recomendar plato"
                         >
                           <span
@@ -635,132 +1048,127 @@ function ClientView({ localInfo, items, mesa }) {
           )}
         </section>
 
-        {/* MODAL DETALLE (ESTILO REFERENCIA AZUL: NOMBRE ARRIBA DEL MARCO NEGRO + 300ml) */}
-        {selectedItem && (() => {
-          const isStarred = starredIds.includes(selectedItem.id);
-          const votes = localStarCounts[selectedItem.id] ?? selectedItem.stars ?? 0;
-          const rating = Math.min(5.0, 4.3 + votes * 0.05);
+        {/* MODAL DETALLE (ESTILO REFERENCIA AZUL) */}
+        {selectedItem &&
+          (() => {
+            const isStarred = starredIds.includes(selectedItem.id);
+            const votes = localStarCounts[selectedItem.id] ?? selectedItem.stars ?? 0;
+            const rating = Math.min(5.0, 4.3 + votes * 0.05);
 
-          return (
-            <div className="fixed inset-0 z-40 bg-black/60 flex items-end sm:items-center justify-center p-0 sm:p-4">
-              <div
-                className="w-full max-w-md rounded-t-[28px] sm:rounded-[28px] overflow-hidden shadow-2xl"
-                style={{ backgroundColor: cream }}
-              >
-                {/* Botón volver */}
-                <div className="px-5 pt-4 flex items-center justify-between">
-                  <button
-                    onClick={() => setSelectedItem(null)}
-                    className="w-9 h-9 rounded-full bg-white/80 flex items-center justify-center"
-                  >
-                    <ArrowLeft className="w-4 h-4" />
-                  </button>
-                </div>
-
-                {/* Foto circular protagonista */}
-                <div className="flex justify-center py-3">
-                  <div className="w-48 h-48 rounded-full overflow-hidden shadow-xl bg-white flex items-center justify-center">
-                    {selectedItem.image ? (
-                      <img
-                        src={selectedItem.image}
-                        alt={getName(selectedItem)}
-                        className="w-full h-full object-cover"
-                      />
-                    ) : (
-                      <span className="font-black text-gray-400">
-                        {localInfo.nombre}
-                      </span>
-                    )}
-                  </div>
-                </div>
-
-                {/* NOMBRE DEL PRODUCTO SOBRE EL MARCO NEGRO + ESTRELLA */}
-                <div className="px-6 pb-3 flex items-center justify-between gap-3">
-                  <h2
-                    className="text-2xl font-serif font-bold leading-tight"
-                    style={{ color: dark }}
-                  >
-                    {getName(selectedItem)}
-                  </h2>
-                  <button
-                    type="button"
-                    onClick={(e) => handleStar(e, selectedItem)}
-                    className="w-9 h-9 rounded-full bg-white border border-black/10 flex items-center justify-center shrink-0 shadow-sm"
-                    title="Recomendar plato"
-                  >
-                    <span
-                      className="text-lg leading-none"
-                      style={{ color: isStarred ? brand : "#9CA3AF" }}
-                    >
-                      {isStarred ? "★" : "☆"}
-                    </span>
-                  </button>
-                </div>
-
-                {/* BLOQUE NEGRO INFERIOR CON 300ml Y BOTÓN "DISPONIBLE" */}
+            return (
+              <div className="fixed inset-0 z-40 bg-black/60 flex items-end sm:items-center justify-center p-0 sm:p-4">
                 <div
-                  className="px-6 pt-4 pb-6 text-white"
-                  style={{ backgroundColor: dark }}
+                  className="w-full max-w-md rounded-t-[28px] sm:rounded-[28px] overflow-hidden shadow-2xl"
+                  style={{ backgroundColor: cream }}
                 >
-                  {/* Fila meta: 300ml a la izquierda | ★ 4.3 a la derecha */}
-                  <div className="flex items-center justify-between pb-3 border-b border-white/15 text-xs font-semibold text-white/80">
-                    <span>{selectedItem.portion || "300ml"}</span>
-                    <span className="flex items-center gap-1 font-bold text-white">
-                      <span style={{ color: brand }}>★</span>
-                      {rating.toFixed(1)}
-                    </span>
-                  </div>
-
-                  {/* Descripción */}
-                  <p className="text-sm text-white/80 mt-3 leading-relaxed">
-                    {getDesc(selectedItem)}
-                  </p>
-
-                  {/* Precio */}
-                  <div className="flex justify-end mt-3">
-                    <span
-                      className="text-3xl font-black tabular-nums"
-                      style={{ color: brand }}
+                  <div className="px-5 pt-4 flex items-center justify-between">
+                    <button
+                      onClick={() => setSelectedItem(null)}
+                      className="w-9 h-9 rounded-full bg-white/80 flex items-center justify-center"
                     >
-                      {formatPrice(selectedItem.price, lang)}
-                    </span>
+                      <ArrowLeft className="w-4 h-4" />
+                    </button>
                   </div>
 
-                  {/* Controles: - 0 + | Botón Disponible */}
-                  <div className="flex items-center justify-between gap-3 mt-4">
-                    <div className="flex items-center gap-3 border border-white/30 rounded-full px-3 py-2">
-                      <button onClick={() => updateQty(selectedItem.id, -1)}>
-                        <Minus className="w-4 h-4" />
-                      </button>
-                      <span className="text-sm font-bold w-5 text-center tabular-nums">
-                        {cart[selectedItem.id] || 0}
-                      </span>
-                      <button
-                        disabled={!selectedItem.available}
-                        onClick={() => updateQty(selectedItem.id, 1)}
-                        className="disabled:opacity-40"
+                  <div className="flex justify-center py-3">
+                    <div className="w-48 h-48 rounded-full overflow-hidden shadow-xl bg-white flex items-center justify-center">
+                      {selectedItem.image ? (
+                        <img
+                          src={selectedItem.image}
+                          alt={getName(selectedItem)}
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <span className="font-black text-gray-400">
+                          {localInfo.nombre}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Nombre sobre el marco negro + estrella */}
+                  <div className="px-6 pb-3 flex items-center justify-between gap-3">
+                    <h2
+                      className="text-2xl font-serif font-bold leading-tight"
+                      style={{ color: dark }}
+                    >
+                      {getName(selectedItem)}
+                    </h2>
+                    <button
+                      type="button"
+                      onClick={(e) => handleStar(e, selectedItem)}
+                      className="w-9 h-9 rounded-full bg-white border border-black/10 flex items-center justify-center shrink-0 shadow-sm"
+                      title="Recomendar plato"
+                    >
+                      <span
+                        className="text-lg leading-none"
+                        style={{ color: isStarred ? brand : "#9CA3AF" }}
                       >
-                        <Plus className="w-4 h-4" />
-                      </button>
+                        {isStarred ? "★" : "☆"}
+                      </span>
+                    </button>
+                  </div>
+
+                  {/* Bloque negro inferior con 300ml y botón Disponible */}
+                  <div
+                    className="px-6 pt-4 pb-6 text-white"
+                    style={{ backgroundColor: dark }}
+                  >
+                    <div className="flex items-center justify-between pb-3 border-b border-white/15 text-xs font-semibold text-white/80">
+                      <span>{selectedItem.portion || "300ml"}</span>
+                      <span className="flex items-center gap-1 font-bold text-white">
+                        <span style={{ color: brand }}>★</span>
+                        {rating.toFixed(1)}
+                      </span>
                     </div>
 
-                    <button
-                      disabled={!selectedItem.available}
-                      onClick={() => {
-                        updateQty(selectedItem.id, 1);
-                        setSelectedItem(null);
-                      }}
-                      className="flex-1 py-3 rounded-full text-sm font-black uppercase tracking-wider text-[#141414] transition disabled:opacity-40"
-                      style={{ backgroundColor: brand }}
-                    >
-                      {selectedItem.available ? t.available : t.soldOut}
-                    </button>
+                    <p className="text-sm text-white/80 mt-3 leading-relaxed">
+                      {getDesc(selectedItem)}
+                    </p>
+
+                    <div className="flex justify-end mt-3">
+                      <span
+                        className="text-3xl font-black tabular-nums"
+                        style={{ color: brand }}
+                      >
+                        {formatPrice(selectedItem.price, lang)}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-3 mt-4">
+                      <div className="flex items-center gap-3 border border-white/30 rounded-full px-3 py-2">
+                        <button onClick={() => updateQty(selectedItem.id, -1)}>
+                          <Minus className="w-4 h-4" />
+                        </button>
+                        <span className="text-sm font-bold w-5 text-center tabular-nums">
+                          {cart[selectedItem.id] || 0}
+                        </span>
+                        <button
+                          disabled={!selectedItem.available}
+                          onClick={() => updateQty(selectedItem.id, 1)}
+                          className="disabled:opacity-40"
+                        >
+                          <Plus className="w-4 h-4" />
+                        </button>
+                      </div>
+
+                      <button
+                        disabled={!selectedItem.available}
+                        onClick={() => {
+                          updateQty(selectedItem.id, 1);
+                          setSelectedItem(null);
+                        }}
+                        className="flex-1 py-3 rounded-full text-sm font-black uppercase tracking-wider text-[#141414] transition disabled:opacity-40"
+                        style={{ backgroundColor: brand }}
+                      >
+                        {selectedItem.available ? t.available : t.soldOut}
+                      </button>
+                    </div>
                   </div>
                 </div>
               </div>
-            </div>
-          );
-        })()}
+            );
+          })()}
 
         {/* MODAL MI PEDIDO */}
         {showNote && (
@@ -1046,7 +1454,8 @@ function AdminView({ localInfo, setLocalInfo, items, refresh }) {
     <div className="min-h-screen bg-[#F7F8FA] text-[#111827] font-sans pb-16">
       <header className="sticky top-0 z-20 bg-[#141414] text-white px-4 py-3 flex items-center justify-between gap-2">
         <h1 className="text-base font-extrabold truncate">
-          Admin · <span className="text-[#F4A602]">{localInfo?.nombre || "My Toli"}</span>
+          Admin ·{" "}
+          <span className="text-[#F4A602]">{localInfo?.nombre || "My Toli"}</span>
         </h1>
         <div className="flex items-center gap-2 shrink-0">
           <button
@@ -1144,14 +1553,14 @@ function AdminView({ localInfo, setLocalInfo, items, refresh }) {
               <button
                 onClick={() =>
                   setEditing({
-                    cat: "caseros",
+                    cat: "chilena",
                     name_es: "",
                     name_en: "",
                     name_pt: "",
                     desc_es: "",
                     desc_en: "",
                     desc_pt: "",
-                    price: 7990,
+                    price: 7200,
                     available: true,
                     featured: true,
                     image: "",
