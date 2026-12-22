@@ -274,6 +274,7 @@ export default function App() {
 function ClientView({ localInfo, items, mesa }) {
   const [lang, setLang] = useState("es");
   const [activeCat, setActiveCat] = useState("popular");
+  const [activeTag, setActiveTag] = useState("all");
   const [query, setQuery] = useState("");
   const [selectedItem, setSelectedItem] = useState(null);
   const [cart, setCart] = useState({});
@@ -301,6 +302,16 @@ function ClientView({ localInfo, items, mesa }) {
     (lang === "en" && item.desc_en) ||
     (lang === "pt" && item.desc_pt) ||
     item.desc_es;
+
+  const moodTags = [
+    { id: "all", es: "Para ti", en: "For You", pt: "Para você" },
+    { id: "almuerzo", es: "Almuerzo", en: "Lunch", pt: "Almoço" },
+    { id: "casero", es: "Caseros", en: "Homemade", pt: "Caseiros" },
+    { id: "rapido", es: "Rápidos", en: "Quick", pt: "Rápidos" },
+    { id: "veggie", es: "Veggie", en: "Veggie", pt: "Veggie" },
+    { id: "dulce", es: "Dulces", en: "Sweet", pt: "Doces" },
+    { id: "compartir", es: "Para compartir", en: "To share", pt: "Para dividir" },
+  ];
 
   const filteredItems = useMemo(() => {
     return items.filter((item) => {
@@ -393,7 +404,6 @@ function ClientView({ localInfo, items, mesa }) {
           className="sticky top-0 z-20 px-4 py-3 flex items-center justify-between"
           style={{ backgroundColor: cream }}
         >
-          {/* Izquierda: Banderas circulares */}
           <div className="flex items-center gap-1.5 w-24">
             {FLAGS.map((f) => (
               <button
@@ -415,7 +425,6 @@ function ClientView({ localInfo, items, mesa }) {
             ))}
           </div>
 
-          {/* Centro: SOLO Logo My Toli */}
           <div className="flex justify-center flex-1">
             <img
               src="/logo-mytoli.png"
@@ -427,7 +436,6 @@ function ClientView({ localInfo, items, mesa }) {
             />
           </div>
 
-          {/* Derecha: Bolsa de pedido */}
           <div className="flex justify-end w-24">
             <button
               onClick={() => setShowNote(true)}
@@ -447,7 +455,7 @@ function ClientView({ localInfo, items, mesa }) {
           </div>
         </header>
 
-        {/* BARRA DE CATEGORÍAS CON ÍCONOS (SIN CÁPSULAS, ESTILO REFERENCIA) */}
+        {/* BARRA DE CATEGORÍAS CON ÍCONOS */}
         <nav
           className="sticky top-[68px] z-20 shadow-md"
           style={{ backgroundColor: dark }}
@@ -480,21 +488,43 @@ function ClientView({ localInfo, items, mesa }) {
           </div>
         </nav>
 
-        {/* TÍTULO DE SECCIÓN EDITORIAL + MESA */}
-        <section className="px-4 pt-5 pb-3 text-center">
-          <h1 className="text-2xl font-serif font-bold tracking-tight" style={{ color: dark }}>
+        {/* CÁPSULAS SECUNDARIAS POR CONCEPTO (ESTILO FOR YOU) */}
+        <section className="pt-3.5 pb-1">
+          <div className="flex items-center gap-2 overflow-x-auto px-4 pb-1">
+            {moodTags.map((tag) => {
+              const active = activeTag === tag.id;
+              return (
+                <button
+                  key={tag.id}
+                  onClick={() => setActiveTag(tag.id)}
+                  className={`px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap shrink-0 transition ${
+                    active
+                      ? "bg-[#141414] text-[#F4A602]"
+                      : "bg-black/5 text-[#141414]/75 hover:bg-black/10"
+                  }`}
+                >
+                  {tag[lang] || tag.es}
+                </button>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* TÍTULO DE SECCIÓN */}
+        <section className="px-4 pt-3 pb-2.5 flex items-baseline justify-between">
+          <h1 className="text-2xl font-serif font-bold tracking-tight">
             {activeCategoryLabel}
           </h1>
           {mesa && (
-            <p className="text-[11px] font-semibold uppercase tracking-[0.2em] opacity-60 mt-0.5">
+            <span className="text-[11px] font-bold uppercase tracking-widest opacity-60">
               {t.table} {mesa}
-            </p>
+            </span>
           )}
         </section>
 
         {/* BUSCADOR DISCRETO */}
         <section className="px-4 pb-3">
-          <div className="flex items-center gap-2 bg-white/80 border border-black/10 rounded-lg px-3 py-2">
+          <div className="flex items-center gap-2 bg-white/85 border border-black/10 rounded-xl px-3 py-2">
             <Search className="w-4 h-4 opacity-45 shrink-0" />
             <input
               type="text"
@@ -513,7 +543,7 @@ function ClientView({ localInfo, items, mesa }) {
 
         {/* BANNER PROMOCIONAL */}
         <section className="px-4 pb-4">
-          <div className="rounded-xl overflow-hidden border border-black/10 shadow-sm">
+          <div className="rounded-2xl overflow-hidden border border-black/10 shadow-sm">
             <img
               src="/banner-mytoli.jpg"
               alt="Promoción My Toli"
@@ -525,7 +555,7 @@ function ClientView({ localInfo, items, mesa }) {
           </div>
         </section>
 
-        {/* GRILLA EDITORIAL 2 COLUMNAS (ESTILO REFERENCIA AZUL) */}
+        {/* CARDS INICIO ESTILO "FOR YOU" */}
         <section className="px-4">
           {filteredItems.length === 0 ? (
             <p className="text-center text-sm opacity-60 py-12">{t.noResults}</p>
@@ -540,73 +570,62 @@ function ClientView({ localInfo, items, mesa }) {
                   <article
                     key={item.id}
                     onClick={() => setSelectedItem(item)}
-                    className={`flex flex-col cursor-pointer transition active:scale-[0.98] ${
+                    className={`bg-white rounded-2xl overflow-hidden shadow-sm border border-black/5 flex flex-col cursor-pointer transition active:scale-[0.98] ${
                       !item.available ? "opacity-55" : ""
                     }`}
                   >
-                    {/* Cabecera negra: Disponible | Precio en amarillo */}
-                    <div
-                      className="px-2.5 py-1.5 flex items-center justify-between text-[11px] font-bold rounded-t-sm"
-                      style={{ backgroundColor: dark }}
-                    >
-                      <span className="text-white/90 truncate pr-1">
-                        {item.available ? t.available : t.soldOut}
-                      </span>
-                      <span
-                        className="tabular-nums font-extrabold whitespace-nowrap"
-                        style={{ color: brand }}
-                      >
-                        {formatPrice(item.price, lang)}
-                      </span>
-                    </div>
-
-                    {/* Foto circular directa sobre el fondo crema */}
-                    <div className="relative py-3 flex justify-center">
-                      <button
-                        type="button"
-                        onClick={(e) => handleStar(e, item)}
-                        className="absolute top-2 right-1 w-6 h-6 rounded-full bg-white/90 border border-black/10 flex items-center justify-center shadow-sm"
-                        title="Recomendar plato"
-                      >
-                        <span
-                          className="text-sm leading-none"
-                          style={{ color: isStarred ? brand : "#9CA3AF" }}
-                        >
-                          {isStarred ? "★" : "☆"}
+                    {/* Imagen ancha superior redondeada */}
+                    <div className="relative h-32 w-full bg-[#ECE5D8] flex items-center justify-center overflow-hidden">
+                      {item.image ? (
+                        <img
+                          src={item.image}
+                          alt={getName(item)}
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <span className="text-xs font-black tracking-widest text-black/30">
+                          MYTOLI
                         </span>
-                      </button>
-
-                      <div className="w-28 h-28 rounded-full overflow-hidden shadow-md bg-white flex items-center justify-center">
-                        {item.image ? (
-                          <img
-                            src={item.image}
-                            alt={getName(item)}
-                            className="w-full h-full object-cover"
-                          />
-                        ) : (
-                          <span className="text-[10px] font-black text-gray-400 px-2 text-center">
-                            {localInfo.nombre}
-                          </span>
-                        )}
-                      </div>
+                      )}
+                      {!item.available && (
+                        <span className="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-black/80 text-white text-[10px] font-bold">
+                          {t.soldOut}
+                        </span>
+                      )}
                     </div>
 
-                    {/* Título + Descripción + Flecha editorial (sin caja blanca) */}
-                    <div className="px-0.5 flex flex-col flex-1 justify-between">
+                    {/* Info inferior limpia */}
+                    <div className="p-3 flex flex-col flex-1 justify-between">
                       <div>
-                        <h3 className="text-[15px] font-extrabold leading-tight line-clamp-1">
+                        <p className="text-[10px] font-bold uppercase tracking-wider text-gray-400">
+                          {item.cat || "MYTOLI"}
+                        </p>
+                        <h3 className="text-[15px] font-extrabold leading-snug line-clamp-2 mt-0.5 text-[#141414]">
                           {getName(item)}
                         </h3>
-                        <p className="text-[11px] opacity-70 line-clamp-2 mt-0.5 leading-snug">
-                          {getDesc(item)}
-                        </p>
                       </div>
 
-                      <div className="flex items-center justify-between mt-1.5">
-                        <span className="text-[11px] font-bold opacity-75">
-                          ★ {rating.toFixed(1)}
+                      <div className="flex items-center justify-between mt-3">
+                        <span className="text-sm font-black tabular-nums text-[#141414]">
+                          {formatPrice(item.price, lang)}
                         </span>
-                        <ArrowRight className="w-4 h-4 opacity-70" />
+
+                        <button
+                          type="button"
+                          onClick={(e) => handleStar(e, item)}
+                          className="w-7 h-7 rounded-full bg-[#F7F2E8] flex items-center justify-center gap-0.5 px-1.5"
+                          title="Recomendar plato"
+                        >
+                          <span
+                            className="text-sm leading-none"
+                            style={{ color: isStarred ? brand : "#9CA3AF" }}
+                          >
+                            {isStarred ? "★" : "☆"}
+                          </span>
+                          <span className="text-[10px] font-bold text-[#141414]">
+                            {rating.toFixed(1)}
+                          </span>
+                        </button>
                       </div>
                     </div>
                   </article>
@@ -616,94 +635,132 @@ function ClientView({ localInfo, items, mesa }) {
           )}
         </section>
 
-        {/* MODAL DETALLE (BLOQUE NEGRO INFERIOR) */}
-        {selectedItem && (
-          <div className="fixed inset-0 z-40 bg-black/60 flex items-end sm:items-center justify-center p-0 sm:p-4">
-            <div
-              className="w-full max-w-md rounded-t-[28px] sm:rounded-[28px] overflow-hidden shadow-2xl"
-              style={{ backgroundColor: cream }}
-            >
-              <div className="px-5 pt-4 pb-2 flex items-center justify-between">
-                <button
-                  onClick={() => setSelectedItem(null)}
-                  className="w-9 h-9 rounded-full bg-white/80 flex items-center justify-center"
-                >
-                  <ArrowLeft className="w-4 h-4" />
-                </button>
-                <span className="text-xs font-bold uppercase tracking-wider opacity-70">
-                  {selectedItem.available ? t.available : t.soldOut}
-                </span>
-              </div>
+        {/* MODAL DETALLE (ESTILO REFERENCIA AZUL: NOMBRE ARRIBA DEL MARCO NEGRO + 300ml) */}
+        {selectedItem && (() => {
+          const isStarred = starredIds.includes(selectedItem.id);
+          const votes = localStarCounts[selectedItem.id] ?? selectedItem.stars ?? 0;
+          const rating = Math.min(5.0, 4.3 + votes * 0.05);
 
-              <div className="flex justify-center py-4">
-                <div className="w-44 h-44 rounded-full overflow-hidden shadow-xl bg-white">
-                  {selectedItem.image ? (
-                    <img
-                      src={selectedItem.image}
-                      alt={getName(selectedItem)}
-                      className="w-full h-full object-cover"
-                    />
-                  ) : (
-                    <div className="w-full h-full flex items-center justify-center font-black text-gray-400">
-                      {localInfo.nombre}
-                    </div>
-                  )}
-                </div>
-              </div>
-
+          return (
+            <div className="fixed inset-0 z-40 bg-black/60 flex items-end sm:items-center justify-center p-0 sm:p-4">
               <div
-                className="px-6 pt-5 pb-6 text-white"
-                style={{ backgroundColor: dark }}
+                className="w-full max-w-md rounded-t-[28px] sm:rounded-[28px] overflow-hidden shadow-2xl"
+                style={{ backgroundColor: cream }}
               >
-                <div className="flex items-start justify-between gap-3">
-                  <h2 className="text-2xl font-serif font-bold leading-tight">
+                {/* Botón volver */}
+                <div className="px-5 pt-4 flex items-center justify-between">
+                  <button
+                    onClick={() => setSelectedItem(null)}
+                    className="w-9 h-9 rounded-full bg-white/80 flex items-center justify-center"
+                  >
+                    <ArrowLeft className="w-4 h-4" />
+                  </button>
+                </div>
+
+                {/* Foto circular protagonista */}
+                <div className="flex justify-center py-3">
+                  <div className="w-48 h-48 rounded-full overflow-hidden shadow-xl bg-white flex items-center justify-center">
+                    {selectedItem.image ? (
+                      <img
+                        src={selectedItem.image}
+                        alt={getName(selectedItem)}
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <span className="font-black text-gray-400">
+                        {localInfo.nombre}
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                {/* NOMBRE DEL PRODUCTO SOBRE EL MARCO NEGRO + ESTRELLA */}
+                <div className="px-6 pb-3 flex items-center justify-between gap-3">
+                  <h2
+                    className="text-2xl font-serif font-bold leading-tight"
+                    style={{ color: dark }}
+                  >
                     {getName(selectedItem)}
                   </h2>
-                  <span
-                    className="text-2xl font-black tabular-nums whitespace-nowrap"
-                    style={{ color: brand }}
+                  <button
+                    type="button"
+                    onClick={(e) => handleStar(e, selectedItem)}
+                    className="w-9 h-9 rounded-full bg-white border border-black/10 flex items-center justify-center shrink-0 shadow-sm"
+                    title="Recomendar plato"
                   >
-                    {formatPrice(selectedItem.price, lang)}
-                  </span>
+                    <span
+                      className="text-lg leading-none"
+                      style={{ color: isStarred ? brand : "#9CA3AF" }}
+                    >
+                      {isStarred ? "★" : "☆"}
+                    </span>
+                  </button>
                 </div>
 
-                <p className="text-sm text-white/75 mt-2.5 leading-relaxed">
-                  {getDesc(selectedItem)}
-                </p>
-
-                <div className="flex items-center justify-between gap-3 mt-6">
-                  <div className="flex items-center gap-3 border border-white/30 rounded-full px-3 py-2">
-                    <button onClick={() => updateQty(selectedItem.id, -1)}>
-                      <Minus className="w-4 h-4" />
-                    </button>
-                    <span className="text-sm font-bold w-5 text-center tabular-nums">
-                      {cart[selectedItem.id] || 0}
+                {/* BLOQUE NEGRO INFERIOR CON 300ml Y BOTÓN "DISPONIBLE" */}
+                <div
+                  className="px-6 pt-4 pb-6 text-white"
+                  style={{ backgroundColor: dark }}
+                >
+                  {/* Fila meta: 300ml a la izquierda | ★ 4.3 a la derecha */}
+                  <div className="flex items-center justify-between pb-3 border-b border-white/15 text-xs font-semibold text-white/80">
+                    <span>{selectedItem.portion || "300ml"}</span>
+                    <span className="flex items-center gap-1 font-bold text-white">
+                      <span style={{ color: brand }}>★</span>
+                      {rating.toFixed(1)}
                     </span>
-                    <button
-                      disabled={!selectedItem.available}
-                      onClick={() => updateQty(selectedItem.id, 1)}
-                      className="disabled:opacity-40"
-                    >
-                      <Plus className="w-4 h-4" />
-                    </button>
                   </div>
 
-                  <button
-                    disabled={!selectedItem.available}
-                    onClick={() => {
-                      updateQty(selectedItem.id, 1);
-                      setSelectedItem(null);
-                    }}
-                    className="flex-1 py-3 rounded-full text-sm font-black uppercase tracking-wider text-[#141414] transition disabled:opacity-40"
-                    style={{ backgroundColor: brand }}
-                  >
-                    + {t.addBtn}
-                  </button>
+                  {/* Descripción */}
+                  <p className="text-sm text-white/80 mt-3 leading-relaxed">
+                    {getDesc(selectedItem)}
+                  </p>
+
+                  {/* Precio */}
+                  <div className="flex justify-end mt-3">
+                    <span
+                      className="text-3xl font-black tabular-nums"
+                      style={{ color: brand }}
+                    >
+                      {formatPrice(selectedItem.price, lang)}
+                    </span>
+                  </div>
+
+                  {/* Controles: - 0 + | Botón Disponible */}
+                  <div className="flex items-center justify-between gap-3 mt-4">
+                    <div className="flex items-center gap-3 border border-white/30 rounded-full px-3 py-2">
+                      <button onClick={() => updateQty(selectedItem.id, -1)}>
+                        <Minus className="w-4 h-4" />
+                      </button>
+                      <span className="text-sm font-bold w-5 text-center tabular-nums">
+                        {cart[selectedItem.id] || 0}
+                      </span>
+                      <button
+                        disabled={!selectedItem.available}
+                        onClick={() => updateQty(selectedItem.id, 1)}
+                        className="disabled:opacity-40"
+                      >
+                        <Plus className="w-4 h-4" />
+                      </button>
+                    </div>
+
+                    <button
+                      disabled={!selectedItem.available}
+                      onClick={() => {
+                        updateQty(selectedItem.id, 1);
+                        setSelectedItem(null);
+                      }}
+                      className="flex-1 py-3 rounded-full text-sm font-black uppercase tracking-wider text-[#141414] transition disabled:opacity-40"
+                      style={{ backgroundColor: brand }}
+                    >
+                      {selectedItem.available ? t.available : t.soldOut}
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
-        )}
+          );
+        })()}
 
         {/* MODAL MI PEDIDO */}
         {showNote && (
