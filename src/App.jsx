@@ -1,21 +1,17 @@
 import React, { useState, useEffect, useMemo } from "react";
 import {
   Search,
-  Heart,
   Plus,
   Minus,
   ShoppingBag,
   X,
   ArrowLeft,
-  Settings,
   QrCode,
   Download,
-  RotateCcw,
   Trash2,
   Edit3,
   Check,
   Image as ImageIcon,
-  ExternalLink,
   UploadCloud,
 } from "lucide-react";
 import { supabase } from "./supabaseClient";
@@ -24,101 +20,59 @@ const LOCAL_SLUG = "mytoli";
 
 const INITIAL_LOCAL = {
   slug: LOCAL_SLUG,
-  nombre: "MYTOLI",
-  direccion: "Providencia, Santiago",
-  accent: "#f4a602",
+  nombre: "My Toli",
+  direccion: "Av. Sazié 1978, Santiago",
+  accent: "#F4A602",
 };
 
 const INITIAL_CATEGORIES = [
-  { id: "lomos", es: "Lomos", en: "Pork Loin", pt: "Lombo" },
-  { id: "churrascos", es: "Churrascos", en: "Steak Sandwiches", pt: "Churrascos" },
-  { id: "veggie", es: "Veggie y Seitán", en: "Veggie & Seitan", pt: "Vegano e Seitan" },
-  { id: "acompanamientos", es: "Papas y Tablas", en: "Fries & Sharing", pt: "Batatas e Porções" },
-  { id: "bebidas", es: "Cervezas y Tragos", en: "Beers & Drinks", pt: "Cervejas e Drinks" },
-  { id: "promos", es: "Promociones", en: "Combos", pt: "Promoções" },
+  { id: "destacados", es: "Destacados", en: "Popular", pt: "Destaques" },
+  { id: "platos", es: "Platos del Día", en: "Daily Specials", pt: "Pratos do Dia" },
+  { id: "caseros", es: "Comida Casera", en: "Homemade", pt: "Comida Caseira" },
+  { id: "acompanamientos", es: "Acompañamientos", en: "Sides", pt: "Acompanhamentos" },
+  { id: "bebidas", es: "Bebidas", en: "Drinks", pt: "Bebidas" },
+  { id: "postres", es: "Postres", en: "Desserts", pt: "Sobremesas" },
 ];
 
 const SEED_ITEMS = [
   {
     local_slug: LOCAL_SLUG,
-    cat: "lomos",
-    name_es: "Lomito Italiano",
-    name_en: "Italian Pork Loin",
-    name_pt: "Lombo Italiano",
-    desc_es: "Palta hass, tomate fresco y mayonesa casera en pan frica.",
-    desc_en: "Hass avocado, fresh tomato and homemade mayo on soft roll.",
-    desc_pt: "Abacate hass, tomate fresco e maionese caseira no pão macio.",
-    price: 8300,
+    cat: "caseros",
+    name_es: "Pollo Arvejado Casero",
+    name_en: "Homemade Chicken & Peas",
+    name_pt: "Frango Caseiro com Ervilhas",
+    desc_es: "Tuto de pollo cocinado a fuego lento en salsa de tomate, zanahoria, arvejas y arroz graneado.",
+    desc_en: "Slow-cooked chicken thigh in tomato sauce with carrots, peas and fluffy rice.",
+    desc_pt: "Coxa de frango cozida lentamente ao molho de tomate com cenoura, ervilhas e arroz.",
+    price: 7990,
     available: true,
     featured: true,
     image: "",
   },
   {
     local_slug: LOCAL_SLUG,
-    cat: "lomos",
-    name_es: "Lomito Royal",
-    name_en: "Royal Pork Loin",
-    name_pt: "Lombo Royal",
-    desc_es: "Cebolla caramelizada, queso cheddar, tomate y mayonesa.",
-    desc_en: "Caramelized onion, cheddar cheese, tomato and mayo.",
-    desc_pt: "Cebola caramelizada, queijo cheddar, tomate e maionese.",
-    price: 8600,
+    cat: "caseros",
+    name_es: "Pastel de Choclo Tradicional",
+    name_en: "Traditional Corn Pie",
+    name_pt: "Torta de Milho Tradicional",
+    desc_es: "Pino de carne molida, pollo, aceituna, huevo duro y cubierta dorada de pastelera de choclo.",
+    desc_en: "Seasoned beef, chicken, olive and egg topped with golden sweet corn crust.",
+    desc_pt: "Recheio de carne moída, frango, azeitona e ovo com cobertura dourada de milho.",
+    price: 8990,
     available: true,
     featured: true,
     image: "",
   },
   {
     local_slug: LOCAL_SLUG,
-    cat: "lomos",
-    name_es: "Lomito Ranchero",
-    name_en: "Ranchero Pork Loin",
-    name_pt: "Lombo Ranchero",
-    desc_es: "Queso gauda, tocino, aros de cebolla y salsa BBQ.",
-    desc_en: "Gouda cheese, bacon, onion rings and BBQ sauce.",
-    desc_pt: "Queijo gouda, bacon, anéis de cebola e molho BBQ.",
-    price: 8600,
-    available: true,
-    featured: false,
-    image: "",
-  },
-  {
-    local_slug: LOCAL_SLUG,
-    cat: "churrascos",
-    name_es: "Churrasco Italiano",
-    name_en: "Italian Steak Sandwich",
-    name_pt: "Churrasco Italiano",
-    desc_es: "Láminas de vacuno, palta, tomate y mayonesa.",
-    desc_en: "Sliced beef steak, avocado, tomato and mayo.",
-    desc_pt: "Carne fatiada, abacate, tomate e maionese.",
-    price: 8300,
-    available: true,
-    featured: true,
-    image: "",
-  },
-  {
-    local_slug: LOCAL_SLUG,
-    cat: "veggie",
-    name_es: "Seitán Italiano",
-    name_en: "Italian Seitan (Vegan)",
-    name_pt: "Seitan Italiano (Vegano)",
-    desc_es: "Churrasco vegano de seitán con palta, tomate y mayo vegana.",
-    desc_en: "Vegan seitan steak with avocado, tomato and vegan mayo.",
-    desc_pt: "Churrasco vegano de seitan com abacate, tomate e maionese vegana.",
-    price: 8300,
-    available: true,
-    featured: true,
-    image: "",
-  },
-  {
-    local_slug: LOCAL_SLUG,
-    cat: "acompanamientos",
-    name_es: "Chorrillana Normal",
-    name_en: "Classic Chorrillana",
-    name_pt: "Chorrillana Clássica",
-    desc_es: "Dos hamburguesas, champiñones, papas fritas, cebolla frita, huevos fritos, pan y mayo.",
-    desc_en: "Two patties, mushrooms, fries, fried onions, fried eggs, bread and mayo.",
-    desc_pt: "Dois hambúrgueres, cogumelos, batata frita, cebola frita, ovos fritos, pão e maionese.",
-    price: 14700,
+    cat: "platos",
+    name_es: "Charquicán con Huevo Frito",
+    name_en: "Beef & Veggie Stew with Fried Egg",
+    name_pt: "Ensopado de Carne com Ovo Frito",
+    desc_es: "Zapallo, papa, acelga, choclo y carne picada, coronado con huevo frito casero.",
+    desc_en: "Pumpkin, potato, chard, corn and minced beef stew topped with a fried egg.",
+    desc_pt: "Abóbora, batata, acelga, milho e carne picada com ovo frito caseiro.",
+    price: 7500,
     available: true,
     featured: true,
     image: "",
@@ -126,91 +80,78 @@ const SEED_ITEMS = [
   {
     local_slug: LOCAL_SLUG,
     cat: "bebidas",
-    name_es: "Shop Heineken 500 cc",
-    name_en: "Heineken Draft 500 ml",
-    name_pt: "Chopp Heineken 500 ml",
-    desc_es: "Schop helado de medio litro.",
-    desc_en: "Ice-cold half-liter draft beer.",
-    desc_pt: "Chopp bem gelado de meio litro.",
-    price: 4000,
+    name_es: "Limonada Menta Jengibre",
+    name_en: "Mint Ginger Lemonade",
+    name_pt: "Limonada de Hortelã e Gengibre",
+    desc_es: "Preparada al momento, bien helada.",
+    desc_en: "Freshly squeezed, served ice cold.",
+    desc_pt: "Feita na hora, bem gelada.",
+    price: 2990,
     available: true,
-    featured: true,
-    image: "",
-  },
-  {
-    local_slug: LOCAL_SLUG,
-    cat: "promos",
-    name_es: "Lomito + Shop 500 cc",
-    name_en: "Pork Loin + Draft 500 ml",
-    name_pt: "Lombo + Chopp 500 ml",
-    desc_es: "Combo clásico de sándwich más schop de medio litro.",
-    desc_en: "Classic sandwich combo with half-liter draft beer.",
-    desc_pt: "Combo clássico de sanduíche com chopp de meio litro.",
-    price: 10500,
-    available: true,
-    featured: true,
+    featured: false,
     image: "",
   },
 ];
 
 const UI = {
   es: {
-    heroTop: "Encuentra lo Mejor",
-    heroSub: "de Nuestra Carta",
+    subtitle: "COMIDA CASERA",
     search: "Buscar plato o ingrediente...",
     all: "Todos",
     popular: "Destacados",
     soldOut: "Agotado",
     available: "Disponible",
     table: "Mesa",
-    noteTitle: "Nota al mesero",
-    noteEmpty: "Agrega platos con el botón + para mostrarlos al garzón.",
+    noteTitle: "Mi Pedido",
+    noteEmpty: "Agrega platos con + para mostrarlos al garzón.",
     totalEst: "Total estimado",
     clear: "Limpiar",
-    showWaiter: "Muestra esta pantalla al garzón para pedir.",
+    showWaiter: "Muestra esta pantalla en caja o al garzón para pedir.",
     noResults: "No encontramos platos con esa búsqueda.",
     currencyNote: "",
+    addBtn: "Agregar",
   },
   en: {
-    heroTop: "Find The Best",
-    heroSub: "Food Around You",
-    search: "Search your favorite food...",
+    subtitle: "HOMEMADE FOOD",
+    search: "Search dish or ingredient...",
     all: "All",
     popular: "Popular",
     soldOut: "Sold out",
     available: "Available",
     table: "Table",
-    noteTitle: "Order note",
-    noteEmpty: "Tap + on items to build a list to show your waiter.",
+    noteTitle: "My Order",
+    noteEmpty: "Tap + on items to build your order note.",
     totalEst: "Estimated total",
     clear: "Clear",
     showWaiter: "Show this screen to your waiter to order.",
     noResults: "No dishes match your search.",
     currencyNote: "Prices in USD are approximate. Payment is charged in CLP.",
+    addBtn: "Add",
   },
   pt: {
-    heroTop: "Encontre o Melhor",
-    heroSub: "do Nosso Cardápio",
+    subtitle: "COMIDA CASEIRA",
     search: "Buscar prato ou ingrediente...",
     all: "Todos",
     popular: "Destaques",
     soldOut: "Esgotado",
     available: "Disponível",
     table: "Mesa",
-    noteTitle: "Nota ao garçom",
-    noteEmpty: "Toque em + nos pratos para montar seu pedido visual.",
+    noteTitle: "Meu Pedido",
+    noteEmpty: "Toque em + nos pratos para montar seu pedido.",
     totalEst: "Total estimado",
     clear: "Limpar",
     showWaiter: "Mostre esta tela ao garçom para fazer seu pedido.",
     noResults: "Nenhum prato encontrado.",
     currencyNote: "Valores em BRL são referenciais. A cobrança no local é em CLP.",
+    addBtn: "Adicionar",
   },
 };
 
+/* Banderas circulares en imagen */
 const FLAGS = [
-  { code: "es", label: "ES", flag: "🇨🇱" },
-  { code: "en", label: "EN", flag: "🇺🇸" },
-  { code: "pt", label: "PT", flag: "🇧🇷" },
+  { code: "es", label: "ES", img: "https://flagcdn.com/w80/cl.png" },
+  { code: "en", label: "EN", img: "https://flagcdn.com/w80/us.png" },
+  { code: "pt", label: "PT", img: "https://flagcdn.com/w80/br.png" },
 ];
 
 const EXCHANGE_RATES = {
@@ -274,9 +215,8 @@ export default function App() {
   useEffect(() => {
     fetchData();
 
-    // Suscripción en tiempo real a cambios en Supabase
     const channel = supabase
-      .channel("qr-eterno-realtime")
+      .channel("mytoli-realtime")
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "platos" },
@@ -303,8 +243,8 @@ export default function App() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-white flex items-center justify-center text-sm text-gray-700">
-        Cargando carta...
+      <div className="min-h-screen bg-[#141414] flex items-center justify-center text-sm font-bold text-[#F4A602]">
+        Cargando My Toli...
       </div>
     );
   }
@@ -323,7 +263,7 @@ export default function App() {
   return <ClientView localInfo={localInfo} items={items} mesa={mesa} />;
 }
 
-/* ==================== VISTA CLIENTE (MYTOLI - PLAN MARCA PRO) ==================== */
+/* ==================== VISTA CLIENTE (MY TOLI - BRANDING PRO) ==================== */
 function ClientView({ localInfo, items, mesa }) {
   const [lang, setLang] = useState("es");
   const [activeCat, setActiveCat] = useState("popular");
@@ -341,9 +281,9 @@ function ClientView({ localInfo, items, mesa }) {
   const [localStarCounts, setLocalStarCounts] = useState({});
 
   const t = UI[lang];
-  const navy = localInfo.accent || "#23406E";
-  const cream = "#F5EFE6";
-  const terracotta = "#C84B31";
+  const brand = localInfo.accent || "#F4A602";
+  const dark = "#141414";
+  const cream = "#F7F2E8";
 
   const getName = (item) =>
     (lang === "en" && item.name_en) ||
@@ -413,7 +353,7 @@ function ClientView({ localInfo, items, mesa }) {
   const categories = [
     { id: "popular", label: t.popular },
     { id: "all", label: t.all },
-    ...INITIAL_CATEGORIES.map((c) => ({
+    ...INITIAL_CATEGORIES.filter((c) => c.id !== "destacados").map((c) => ({
       id: c.id,
       label: c[lang] || c.es,
     })),
@@ -422,53 +362,72 @@ function ClientView({ localInfo, items, mesa }) {
   return (
     <div
       className="min-h-screen font-sans"
-      style={{ backgroundColor: cream, color: navy }}
+      style={{ backgroundColor: cream, color: dark }}
     >
-      <div className="mx-auto max-w-md min-h-screen pb-24" style={{ backgroundColor: cream }}>
-        {/* HEADER SUPERIOR EN CREMA */}
+      <div
+        className="mx-auto max-w-md min-h-screen pb-24 shadow-xl"
+        style={{ backgroundColor: cream }}
+      >
+        {/* HEADER EN NEGRO CON BANDERAS CIRCULARES */}
         <header
-          className="sticky top-0 z-20 px-4 pt-3.5 pb-2.5 flex items-center justify-between gap-2"
-          style={{ backgroundColor: cream }}
+          className="sticky top-0 z-20 px-4 pt-3.5 pb-3 flex items-center justify-between gap-2 text-white"
+          style={{ backgroundColor: dark }}
         >
-          <div className="min-w-0">
-            <p className="text-lg font-black tracking-wide truncate" style={{ color: navy }}>
-              {localInfo.nombre}
-            </p>
-            {mesa && (
-              <p className="text-[11px] font-semibold opacity-75">
-                {t.table} {mesa}
+          <div className="flex items-center gap-2.5 min-w-0">
+            <img
+              src="/logo-mytoli.png"
+              alt={localInfo.nombre}
+              className="h-9 w-auto object-contain shrink-0"
+              onError={(e) => {
+                e.currentTarget.style.display = "none";
+              }}
+            />
+            <div className="min-w-0">
+              <p
+                className="text-lg font-black leading-none tracking-tight truncate"
+                style={{ color: brand }}
+              >
+                {localInfo.nombre}
               </p>
-            )}
+              <p className="text-[10px] font-semibold tracking-[0.2em] text-white/75 mt-1">
+                {mesa ? `${t.table} ${mesa}` : t.subtitle}
+              </p>
+            </div>
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            {/* Banderas Multi-idioma */}
-            <div className="flex items-center bg-white/80 border border-black/10 rounded-full p-0.5">
+            {/* Banderas circulares */}
+            <div className="flex items-center gap-1 bg-white/10 rounded-full p-1">
               {FLAGS.map((f) => (
                 <button
                   key={f.code}
                   onClick={() => setLang(f.code)}
-                  className={`px-1.5 py-0.5 rounded-full text-xs transition flex items-center ${
-                    lang === f.code ? "bg-white shadow-sm scale-105" : "opacity-60"
+                  className={`w-7 h-7 rounded-full overflow-hidden border-2 transition ${
+                    lang === f.code
+                      ? "border-[#F4A602] scale-110"
+                      : "border-white/30 opacity-70 hover:opacity-100"
                   }`}
+                  title={f.label}
                 >
-                  <span className="text-lg leading-none">{f.flag}</span>
+                  <img
+                    src={f.img}
+                    alt={f.label}
+                    className="w-full h-full object-cover"
+                  />
                 </button>
               ))}
             </div>
 
-            {/* Nota al mesero */}
+            {/* Bolsa pedido */}
             <button
               onClick={() => setShowNote(true)}
-              className="relative w-9 h-9 rounded-full bg-white/90 border border-black/10 flex items-center justify-center"
+              className="relative w-9 h-9 rounded-full flex items-center justify-center text-[#141414]"
+              style={{ backgroundColor: brand }}
               aria-label={t.noteTitle}
             >
-              <ShoppingBag className="w-4 h-4" style={{ color: navy }} />
+              <ShoppingBag className="w-4 h-4" />
               {cartCount > 0 && (
-                <span
-                  className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-bold text-white flex items-center justify-center"
-                  style={{ backgroundColor: terracotta }}
-                >
+                <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-black text-white bg-black border border-[#F4A602] flex items-center justify-center">
                   {cartCount}
                 </span>
               )}
@@ -476,26 +435,25 @@ function ClientView({ localInfo, items, mesa }) {
           </div>
         </header>
 
-        {/* BARRA DE CATEGORÍAS EN AZUL MARINO (ESTILO REFERENCIA) */}
-        <nav className="sticky top-[56px] z-20 shadow-sm" style={{ backgroundColor: navy }}>
-          <div className="flex items-center gap-5 overflow-x-auto px-4 py-3">
+        {/* BARRA DE CATEGORÍAS EN AMARILLO #F4A602 */}
+        <nav
+          className="sticky top-[62px] z-20 shadow-sm border-b border-black/10"
+          style={{ backgroundColor: brand }}
+        >
+          <div className="flex items-center gap-2 overflow-x-auto px-4 py-2.5">
             {categories.map((pill) => {
               const active = activeCat === pill.id;
               return (
                 <button
                   key={pill.id}
                   onClick={() => setActiveCat(pill.id)}
-                  className={`relative text-xs font-bold tracking-wide whitespace-nowrap shrink-0 pb-1 transition ${
-                    active ? "text-white" : "text-white/65 hover:text-white"
+                  className={`px-3.5 py-1.5 rounded-full text-xs font-extrabold whitespace-nowrap shrink-0 transition ${
+                    active
+                      ? "bg-[#141414] text-white shadow-sm"
+                      : "bg-black/10 text-[#141414] hover:bg-black/15"
                   }`}
                 >
                   {pill.label}
-                  {active && (
-                    <span
-                      className="absolute left-0 right-0 -bottom-1 h-[2.5px] rounded-full"
-                      style={{ backgroundColor: terracotta }}
-                    />
-                  )}
                 </button>
               );
             })}
@@ -504,8 +462,8 @@ function ClientView({ localInfo, items, mesa }) {
 
         {/* BUSCADOR */}
         <section className="px-4 pt-4 pb-3">
-          <div className="flex items-center gap-2 bg-white/85 border border-black/10 rounded-xl px-3.5 py-2.5">
-            <Search className="w-4 h-4 opacity-50 shrink-0" />
+          <div className="flex items-center gap-2.5 bg-white border border-black/10 rounded-xl px-3.5 py-2.5 shadow-sm">
+            <Search className="w-4 h-4 text-gray-400 shrink-0" />
             <input
               type="text"
               value={query}
@@ -514,19 +472,19 @@ function ClientView({ localInfo, items, mesa }) {
               className="w-full bg-transparent text-sm outline-none placeholder:text-gray-400"
             />
             {query && (
-              <button onClick={() => setQuery("")} className="opacity-50">
+              <button onClick={() => setQuery("")} className="text-gray-400">
                 <X className="w-4 h-4" />
               </button>
             )}
           </div>
         </section>
 
-        {/* BANNER PROMOCIONAL (OPCIONAL - PON banner-promo.jpg EN /public) */}
+        {/* BANNER PROMOCIONAL OPCIONAL */}
         <section className="px-4 pb-4">
-          <div className="rounded-2xl overflow-hidden border border-black/10 shadow-sm bg-white/60">
+          <div className="rounded-2xl overflow-hidden border border-black/10 shadow-sm">
             <img
-              src="/banner-promo.jpg"
-              alt="Promoción MYTOLI"
+              src="/banner-mytoli.jpg"
+              alt="Promoción My Toli"
               className="w-full h-32 object-cover"
               onError={(e) => {
                 e.currentTarget.style.display = "none";
@@ -535,12 +493,12 @@ function ClientView({ localInfo, items, mesa }) {
           </div>
         </section>
 
-        {/* GRILLA EDITORIAL 2 COLUMNAS */}
+        {/* GRILLA EDITORIAL 2 COLUMNAS (ESTILO REFERENCIA) */}
         <section className="px-4">
           {filteredItems.length === 0 ? (
             <p className="text-center text-sm opacity-60 py-12">{t.noResults}</p>
           ) : (
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 gap-3.5">
               {filteredItems.map((item) => {
                 const isStarred = starredIds.includes(item.id);
                 const votes = localStarCounts[item.id] ?? item.stars ?? 0;
@@ -550,40 +508,43 @@ function ClientView({ localInfo, items, mesa }) {
                   <article
                     key={item.id}
                     onClick={() => setSelectedItem(item)}
-                    className={`bg-white/75 border border-black/10 rounded-xl overflow-hidden flex flex-col justify-between cursor-pointer transition active:scale-[0.98] ${
+                    className={`bg-white border border-black/10 rounded-2xl overflow-hidden flex flex-col justify-between cursor-pointer shadow-sm transition active:scale-[0.98] ${
                       !item.available ? "opacity-60" : ""
                     }`}
                   >
-                    {/* Cabecera Azul Marino: Estado + Precio */}
+                    {/* Cabecera Negra: Estado + Precio en #F4A602 */}
                     <div
-                      className="px-2.5 py-1.5 flex items-center justify-between text-white text-[11px] font-bold"
-                      style={{ backgroundColor: navy }}
+                      className="px-2.5 py-1.5 flex items-center justify-between text-[11px] font-bold"
+                      style={{ backgroundColor: dark }}
                     >
-                      <span className="truncate pr-1">
+                      <span className="text-white/85 truncate pr-1">
                         {item.available ? t.available : t.soldOut}
                       </span>
-                      <span className="tabular-nums whitespace-nowrap">
+                      <span
+                        className="tabular-nums font-black whitespace-nowrap"
+                        style={{ color: brand }}
+                      >
                         {formatPrice(item.price, lang)}
                       </span>
                     </div>
 
                     {/* Foto circular centrada */}
-                    <div className="relative pt-3 pb-2 flex justify-center">
+                    <div className="relative pt-3 pb-2 flex justify-center bg-[#F7F2E8]/60">
                       <button
                         type="button"
                         onClick={(e) => handleStar(e, item)}
-                        className="absolute top-2 right-2 w-7 h-7 rounded-full bg-white/95 border border-black/5 flex items-center justify-center shadow-sm"
+                        className="absolute top-2 right-2 w-7 h-7 rounded-full bg-white border border-black/10 flex items-center justify-center shadow-sm"
                         title="Recomendar plato"
                       >
                         <span
                           className="text-base leading-none"
-                          style={{ color: isStarred ? terracotta : "#9CA3AF" }}
+                          style={{ color: isStarred ? brand : "#9CA3AF" }}
                         >
                           {isStarred ? "★" : "☆"}
                         </span>
                       </button>
 
-                      <div className="w-24 h-24 rounded-full overflow-hidden border-2 border-[#F5EFE6] shadow-md bg-[#F5EFE6] flex items-center justify-center">
+                      <div className="w-24 h-24 rounded-full overflow-hidden border-[3px] border-white shadow-md bg-white flex items-center justify-center">
                         {item.image ? (
                           <img
                             src={item.image}
@@ -591,27 +552,28 @@ function ClientView({ localInfo, items, mesa }) {
                             className="w-full h-full object-cover"
                           />
                         ) : (
-                          <span className="text-[11px] font-bold opacity-60 px-2 text-center">
+                          <span className="text-[11px] font-black text-gray-400 px-2 text-center">
                             {localInfo.nombre}
                           </span>
                         )}
                       </div>
                     </div>
 
-                    {/* Texto inferior */}
-                    <div className="px-3 pb-3 flex flex-col flex-1 justify-between">
+                    {/* Info inferior */}
+                    <div className="px-3 pb-3 pt-2 flex flex-col flex-1 justify-between">
                       <div>
-                        <h3 className="text-[15px] font-extrabold leading-tight line-clamp-2">
+                        <h3 className="text-[15px] font-extrabold leading-tight line-clamp-2 text-[#141414]">
                           {getName(item)}
                         </h3>
-                        <p className="text-[11px] opacity-70 line-clamp-2 mt-1 leading-snug">
+                        <p className="text-[11px] text-gray-500 line-clamp-2 mt-1 leading-snug">
                           {getDesc(item)}
                         </p>
                       </div>
 
-                      <div className="flex items-center justify-between mt-2.5 pt-2 border-t border-black/5">
-                        <span className="text-[11px] font-bold opacity-75">
-                          ★ {rating.toFixed(1)}
+                      <div className="flex items-center justify-between mt-3 pt-2 border-t border-black/5">
+                        <span className="text-xs font-bold text-[#141414] flex items-center gap-0.5">
+                          <span style={{ color: brand }}>★</span>
+                          {rating.toFixed(1)}
                         </span>
                         <button
                           type="button"
@@ -620,10 +582,10 @@ function ClientView({ localInfo, items, mesa }) {
                             e.stopPropagation();
                             updateQty(item.id, 1);
                           }}
-                          className="w-7 h-7 rounded-full text-white flex items-center justify-center disabled:opacity-40"
-                          style={{ backgroundColor: terracotta }}
+                          className="w-8 h-8 rounded-full flex items-center justify-center text-[#141414] shadow-sm disabled:opacity-40"
+                          style={{ backgroundColor: brand }}
                         >
-                          <Plus className="w-4 h-4" />
+                          <Plus className="w-4 h-4 stroke-[2.5]" />
                         </button>
                       </div>
                     </div>
@@ -634,9 +596,9 @@ function ClientView({ localInfo, items, mesa }) {
           )}
         </section>
 
-        {/* MODAL DETALLE (ESTILO FICHA AZUL MARINO INFERIOR) */}
+        {/* MODAL DETALLE (BLOQUE NEGRO INFERIOR) */}
         {selectedItem && (
-          <div className="fixed inset-0 z-40 bg-black/50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+          <div className="fixed inset-0 z-40 bg-black/60 flex items-end sm:items-center justify-center p-0 sm:p-4">
             <div
               className="w-full max-w-md rounded-t-[28px] sm:rounded-[28px] overflow-hidden shadow-2xl"
               style={{ backgroundColor: cream }}
@@ -644,11 +606,11 @@ function ClientView({ localInfo, items, mesa }) {
               <div className="px-5 pt-4 pb-2 flex items-center justify-between">
                 <button
                   onClick={() => setSelectedItem(null)}
-                  className="w-9 h-9 rounded-full bg-white/80 flex items-center justify-center"
+                  className="w-9 h-9 rounded-full bg-white border border-black/10 flex items-center justify-center"
                 >
-                  <ArrowLeft className="w-4 h-4" style={{ color: navy }} />
+                  <ArrowLeft className="w-4 h-4" />
                 </button>
-                <span className="text-xs font-bold uppercase tracking-wider opacity-75">
+                <span className="text-xs font-extrabold uppercase tracking-wider px-3 py-1 rounded-full bg-black text-white">
                   {selectedItem.available ? t.available : t.soldOut}
                 </span>
               </div>
@@ -662,30 +624,35 @@ function ClientView({ localInfo, items, mesa }) {
                       className="w-full h-full object-cover"
                     />
                   ) : (
-                    <div className="w-full h-full flex items-center justify-center font-bold opacity-50">
+                    <div className="w-full h-full flex items-center justify-center font-black text-gray-400">
                       {localInfo.nombre}
                     </div>
                   )}
                 </div>
               </div>
 
-              {/* Bloque inferior azul marino */}
-              <div className="px-6 pt-5 pb-6 text-white" style={{ backgroundColor: navy }}>
+              <div
+                className="px-6 pt-5 pb-6 text-white"
+                style={{ backgroundColor: dark }}
+              >
                 <div className="flex items-start justify-between gap-3">
                   <h2 className="text-2xl font-extrabold leading-tight">
                     {getName(selectedItem)}
                   </h2>
-                  <span className="text-2xl font-black tabular-nums whitespace-nowrap">
+                  <span
+                    className="text-2xl font-black tabular-nums whitespace-nowrap"
+                    style={{ color: brand }}
+                  >
                     {formatPrice(selectedItem.price, lang)}
                   </span>
                 </div>
 
-                <p className="text-sm text-white/80 mt-2.5 leading-relaxed">
+                <p className="text-sm text-white/75 mt-2.5 leading-relaxed">
                   {getDesc(selectedItem)}
                 </p>
 
                 <div className="flex items-center justify-between gap-3 mt-6">
-                  <div className="flex items-center gap-3 border border-white/40 rounded-full px-3 py-1.5">
+                  <div className="flex items-center gap-3 border border-white/30 rounded-full px-3 py-2">
                     <button onClick={() => updateQty(selectedItem.id, -1)}>
                       <Minus className="w-4 h-4" />
                     </button>
@@ -707,10 +674,10 @@ function ClientView({ localInfo, items, mesa }) {
                       updateQty(selectedItem.id, 1);
                       setSelectedItem(null);
                     }}
-                    className="flex-1 py-2.5 rounded-full text-sm font-extrabold transition disabled:opacity-40"
-                    style={{ backgroundColor: cream, color: navy }}
+                    className="flex-1 py-3 rounded-full text-sm font-black uppercase tracking-wider text-[#141414] transition disabled:opacity-40"
+                    style={{ backgroundColor: brand }}
                   >
-                    + {t.noteTitle}
+                    + {t.addBtn}
                   </button>
                 </div>
               </div>
@@ -718,25 +685,25 @@ function ClientView({ localInfo, items, mesa }) {
           </div>
         )}
 
-        {/* MODAL NOTA AL MESERO */}
+        {/* MODAL MI PEDIDO */}
         {showNote && (
-          <div className="fixed inset-0 z-40 bg-black/50 flex items-end sm:items-center justify-center">
+          <div className="fixed inset-0 z-40 bg-black/60 flex items-end sm:items-center justify-center">
             <div
               className="w-full max-w-md rounded-t-[28px] sm:rounded-[28px] p-6 max-h-[85vh] flex flex-col"
-              style={{ backgroundColor: cream, color: navy }}
+              style={{ backgroundColor: cream, color: dark }}
             >
               <div className="flex items-center justify-between pb-3 border-b border-black/10">
                 <div>
-                  <h2 className="text-lg font-extrabold">{t.noteTitle}</h2>
+                  <h2 className="text-lg font-black">{t.noteTitle}</h2>
                   {mesa && (
-                    <p className="text-xs opacity-70">
+                    <p className="text-xs font-semibold opacity-60">
                       {t.table} {mesa}
                     </p>
                   )}
                 </div>
                 <button
                   onClick={() => setShowNote(false)}
-                  className="w-9 h-9 rounded-full bg-white/80 flex items-center justify-center"
+                  className="w-9 h-9 rounded-full bg-white border border-black/10 flex items-center justify-center"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -744,31 +711,31 @@ function ClientView({ localInfo, items, mesa }) {
 
               <div className="flex-1 overflow-y-auto py-4 space-y-2.5">
                 {cartEntries.length === 0 ? (
-                  <p className="text-sm opacity-70 text-center py-8">{t.noteEmpty}</p>
+                  <p className="text-sm opacity-60 text-center py-8">{t.noteEmpty}</p>
                 ) : (
                   cartEntries.map(({ item, qty }) => (
                     <div
                       key={item.id}
-                      className="flex items-center justify-between bg-white/85 rounded-xl p-3 border border-black/5"
+                      className="flex items-center justify-between bg-white rounded-xl p-3 border border-black/5"
                     >
                       <div className="min-w-0 pr-2">
                         <p className="text-sm font-bold truncate">{getName(item)}</p>
-                        <p className="text-xs opacity-70 tabular-nums">
+                        <p className="text-xs text-gray-500 tabular-nums">
                           {formatPrice(item.price, lang)} × {qty}
                         </p>
                       </div>
                       <div className="flex items-center gap-2 shrink-0">
                         <button
                           onClick={() => updateQty(item.id, -1)}
-                          className="w-7 h-7 rounded-full bg-black/5 flex items-center justify-center"
+                          className="w-7 h-7 rounded-full bg-gray-100 flex items-center justify-center"
                         >
                           <Minus className="w-3.5 h-3.5" />
                         </button>
                         <span className="text-sm font-bold w-4 text-center">{qty}</span>
                         <button
                           onClick={() => updateQty(item.id, 1)}
-                          className="w-7 h-7 rounded-full text-white flex items-center justify-center"
-                          style={{ backgroundColor: terracotta }}
+                          className="w-7 h-7 rounded-full flex items-center justify-center text-[#141414]"
+                          style={{ backgroundColor: brand }}
                         >
                           <Plus className="w-3.5 h-3.5" />
                         </button>
@@ -781,21 +748,21 @@ function ClientView({ localInfo, items, mesa }) {
               {cartEntries.length > 0 && (
                 <div className="pt-4 border-t border-black/10">
                   <div className="flex items-center justify-between mb-2">
-                    <span className="text-sm opacity-75">{t.totalEst}</span>
-                    <span className="text-xl font-black tabular-nums">
+                    <span className="text-sm font-semibold opacity-70">{t.totalEst}</span>
+                    <span className="text-2xl font-black tabular-nums">
                       {formatPrice(cartTotal, lang)}
                     </span>
                   </div>
                   <p className="text-xs opacity-60 mb-3">{t.showWaiter}</p>
                   {lang !== "es" && (
-                    <p className="text-[11px] font-medium text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 mb-3">
+                    <p className="text-[11px] font-medium text-amber-900 bg-amber-100 border border-amber-300 rounded-xl px-3 py-2 mb-3">
                       {t.currencyNote}
                     </p>
                   )}
                   <button
                     onClick={() => setCart({})}
-                    className="w-full py-2.5 rounded-full text-sm font-bold text-white"
-                    style={{ backgroundColor: navy }}
+                    className="w-full py-3 rounded-full text-sm font-bold text-white"
+                    style={{ backgroundColor: dark }}
                   >
                     {t.clear}
                   </button>
@@ -838,13 +805,12 @@ function AdminView({ localInfo, setLocalInfo, items, refresh }) {
   const publicUrl =
     typeof window !== "undefined"
       ? `${window.location.origin}/`
-      : "https://dalailomo.linajestudio.cl/";
+      : "https://mytoli.linajestudio.cl/";
 
   const qrImgUrl = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(
     publicUrl
   )}`;
 
-  // 1. Buscador corregido (fuera del if (!session) y usando item.cat)
   const filteredItems = items.filter((item) => {
     const q = searchTerm.trim().toLowerCase();
     if (!q) return true;
@@ -857,10 +823,7 @@ function AdminView({ localInfo, setLocalInfo, items, refresh }) {
   const handleLogin = async (e) => {
     e.preventDefault();
     setAuthError("");
-    const { error } = await supabase.auth.signInWithPassword({
-      email,
-      password,
-    });
+    const { error } = await supabase.auth.signInWithPassword({ email, password });
     if (error) setAuthError("Correo o contraseña incorrectos.");
   };
 
@@ -868,22 +831,19 @@ function AdminView({ localInfo, setLocalInfo, items, refresh }) {
     await supabase.auth.signOut();
   };
 
-  // 2. Descarga automática del QR en PNG
-  const handleDownloadQR = async (url, filename = "qr-menu.png") => {
+  const handleDownloadQR = async (url, filename = "qr-mytoli.png") => {
     try {
       const response = await fetch(url);
       const blob = await response.blob();
       const blobUrl = URL.createObjectURL(blob);
-
       const link = document.createElement("a");
       link.href = blobUrl;
       link.download = filename;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
-
       setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
-    } catch (error) {
+    } catch {
       window.open(url, "_blank", "noopener,noreferrer");
     }
   };
@@ -962,56 +922,41 @@ function AdminView({ localInfo, setLocalInfo, items, refresh }) {
 
   if (!session) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#F7F8FA] px-4">
+      <div className="min-h-screen flex items-center justify-center bg-[#141414] px-4">
         <form
           onSubmit={handleLogin}
-          className="w-full max-w-sm bg-white border border-gray-200 rounded-2xl p-6 shadow-sm space-y-4"
-          style={{ textAlign: "left" }}
+          className="w-full max-w-sm bg-white rounded-2xl p-6 shadow-xl space-y-4"
         >
           <div>
-            <h1 className="text-xl font-black text-gray-900">Panel Admin</h1>
+            <h1 className="text-xl font-black text-[#141414]">Admin · My Toli</h1>
             <p className="text-xs text-gray-500 mt-1">
               Ingresa con tu correo y contraseña para editar tu carta.
             </p>
           </div>
-
           {authError && (
             <p className="text-xs font-semibold text-red-600 bg-red-50 px-3 py-2 rounded-lg">
               {authError}
             </p>
           )}
-
-          <div>
-            <label className="block text-xs font-bold text-gray-700 mb-1">
-              Correo
-            </label>
-            <input
-              type="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="admin@tulocal.cl"
-              className="w-full px-3 py-2.5 rounded-xl border border-gray-300 text-sm focus:outline-none focus:border-black"
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-bold text-gray-700 mb-1">
-              Contraseña
-            </label>
-            <input
-              type="password"
-              required
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••"
-              className="w-full px-3 py-2.5 rounded-xl border border-gray-300 text-sm focus:outline-none focus:border-black"
-            />
-          </div>
-
+          <input
+            type="email"
+            required
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="admin@tulocal.cl"
+            className="w-full px-3 py-2.5 rounded-xl border border-gray-300 text-sm focus:outline-none focus:border-black"
+          />
+          <input
+            type="password"
+            required
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            placeholder="••••••••"
+            className="w-full px-3 py-2.5 rounded-xl border border-gray-300 text-sm focus:outline-none focus:border-black"
+          />
           <button
             type="submit"
-            className="w-full py-3 rounded-xl bg-black text-white font-bold text-sm hover:bg-gray-800 transition"
+            className="w-full py-3 rounded-xl bg-[#F4A602] text-[#141414] font-black text-sm hover:opacity-90 transition"
           >
             Ingresar al panel
           </button>
@@ -1021,43 +966,25 @@ function AdminView({ localInfo, setLocalInfo, items, refresh }) {
   }
 
   return (
-    <div
-      className="min-h-screen bg-[#F7F8FA] text-[#111827] font-sans pb-16"
-      style={{ textAlign: "left" }}
-    >
-      <header className="sticky top-0 z-20 bg-white border-b border-gray-200 px-4 py-3 flex items-center justify-between gap-2">
-        <h1 className="text-lg font-extrabold text-gray-900 truncate">
-          Panel Admin · {localInfo?.nombre || "Mi Local"}
+    <div className="min-h-screen bg-[#F7F8FA] text-[#111827] font-sans pb-16">
+      <header className="sticky top-0 z-20 bg-[#141414] text-white px-4 py-3 flex items-center justify-between gap-2">
+        <h1 className="text-base font-extrabold truncate">
+          Admin · <span className="text-[#F4A602]">{localInfo?.nombre || "My Toli"}</span>
         </h1>
-
         <div className="flex items-center gap-2 shrink-0">
-          <a
-            href={`https://wa.me/56939566653?text=${encodeURIComponent(
-              `Hola! Necesito ayuda con el panel admin de ${
-                localInfo?.nombre || "mi carta digital"
-              }.`
-            )}`}
-            target="_blank"
-            rel="noreferrer"
-            className="px-3 py-2 rounded-full bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-xs font-bold transition whitespace-nowrap"
-          >
-            Soporte
-          </a>
-
           <button
             onClick={handleLogout}
-            className="px-3 py-2 rounded-full bg-red-50 text-red-600 hover:bg-red-100 text-xs font-bold transition whitespace-nowrap"
+            className="px-3 py-1.5 rounded-full bg-white/10 text-white text-xs font-bold"
           >
             Salir
           </button>
-
           <a
             href={publicUrl}
             target="_blank"
             rel="noreferrer"
-            className="px-3 py-2 rounded-full bg-gray-100 text-gray-900 hover:bg-gray-200 text-xs font-bold transition whitespace-nowrap"
+            className="px-3 py-1.5 rounded-full bg-[#F4A602] text-[#141414] text-xs font-black"
           >
-            Ver carta cliente
+            Ver carta
           </a>
         </div>
       </header>
@@ -1112,21 +1039,10 @@ function AdminView({ localInfo, setLocalInfo, items, refresh }) {
               alt="QR del menú"
               className="w-32 h-32 rounded-xl border border-gray-100 p-1"
             />
-            <p className="text-[11px] text-gray-400 mt-2 break-all">
-              {publicUrl}
-            </p>
             <button
               type="button"
-              onClick={() =>
-                handleDownloadQR(
-                  qrImgUrl,
-                  `qr-${(localInfo?.nombre || "menu")
-                    .toLowerCase()
-                    .replace(/\s+/g, "-")}.png`
-                )
-              }
-              className="mt-3 px-4 py-2 rounded-full text-xs font-semibold text-white flex items-center gap-1.5"
-              style={{ backgroundColor: localInfo.accent }}
+              onClick={() => handleDownloadQR(qrImgUrl, "qr-mytoli.png")}
+              className="mt-3 px-4 py-2 rounded-full text-xs font-black text-[#141414] flex items-center gap-1.5 bg-[#F4A602]"
             >
               <Download className="w-3.5 h-3.5" />
               Descargar QR (PNG)
@@ -1136,9 +1052,7 @@ function AdminView({ localInfo, setLocalInfo, items, refresh }) {
 
         <div className="bg-white rounded-2xl p-5 border border-gray-200">
           <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
-            <h2 className="font-bold text-sm text-gray-900">
-              Platos ({filteredItems.length})
-            </h2>
+            <h2 className="font-bold text-sm">Platos ({filteredItems.length})</h2>
             <div className="flex items-center gap-2">
               {items.length === 0 && (
                 <button
@@ -1147,28 +1061,26 @@ function AdminView({ localInfo, setLocalInfo, items, refresh }) {
                   className="px-4 py-2 rounded-full text-xs font-semibold bg-[#F2F3F5] text-[#111827] flex items-center gap-1.5"
                 >
                   <UploadCloud className="w-3.5 h-3.5" />
-                  Cargar menú inicial a Supabase
+                  Cargar menú inicial
                 </button>
               )}
-
               <button
                 onClick={() =>
                   setEditing({
-                    cat: "lomos",
+                    cat: "caseros",
                     name_es: "",
                     name_en: "",
                     name_pt: "",
                     desc_es: "",
                     desc_en: "",
                     desc_pt: "",
-                    price: 8500,
+                    price: 7990,
                     available: true,
-                    featured: false,
+                    featured: true,
                     image: "",
                   })
                 }
-                className="px-4 py-2 rounded-full text-xs font-semibold text-white flex items-center gap-1.5"
-                style={{ backgroundColor: localInfo.accent }}
+                className="px-4 py-2 rounded-full text-xs font-black text-[#141414] flex items-center gap-1.5 bg-[#F4A602]"
               >
                 <Plus className="w-3.5 h-3.5" />
                 Nuevo plato
@@ -1176,15 +1088,13 @@ function AdminView({ localInfo, setLocalInfo, items, refresh }) {
             </div>
           </div>
 
-          <div className="mb-4">
-            <input
-              type="search"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="🔍 Buscar plato o categoría..."
-              className="w-full px-4 py-3 rounded-xl bg-white border border-gray-300 text-sm text-gray-900 focus:outline-none focus:border-black shadow-sm"
-            />
-          </div>
+          <input
+            type="search"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            placeholder="🔍 Buscar plato o categoría..."
+            className="w-full mb-4 px-4 py-3 rounded-xl bg-white border border-gray-300 text-sm focus:outline-none focus:border-black"
+          />
 
           <div className="space-y-2.5">
             {filteredItems.map((item) => (
@@ -1201,7 +1111,7 @@ function AdminView({ localInfo, setLocalInfo, items, refresh }) {
                         className="w-full h-full object-cover"
                       />
                     ) : (
-                      <ImageIcon className="w-4 h-4 text-gray-700" />
+                      <ImageIcon className="w-4 h-4 text-gray-500" />
                     )}
                   </div>
                   <div className="min-w-0">
@@ -1215,7 +1125,7 @@ function AdminView({ localInfo, setLocalInfo, items, refresh }) {
                 <div className="flex items-center gap-2">
                   <button
                     onClick={() => toggleAvailable(item)}
-                    className={`px-3 py-1.5 rounded-full text-xs font-semibold transition ${
+                    className={`px-3 py-1.5 rounded-full text-xs font-semibold ${
                       item.available
                         ? "bg-emerald-100 text-emerald-700"
                         : "bg-gray-200 text-gray-600"
@@ -1243,7 +1153,7 @@ function AdminView({ localInfo, setLocalInfo, items, refresh }) {
       </main>
 
       {editing && (
-        <div className="fixed inset-0 z-40 bg-black/40 flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-40 bg-black/50 flex items-center justify-center p-4">
           <form
             onSubmit={saveItem}
             className="w-full max-w-lg bg-white rounded-2xl p-6 max-h-[90vh] overflow-y-auto space-y-3"
@@ -1266,12 +1176,10 @@ function AdminView({ localInfo, setLocalInfo, items, refresh }) {
                 <span className="text-xs text-gray-500">Categoría</span>
                 <select
                   value={editing.cat}
-                  onChange={(e) =>
-                    setEditing((p) => ({ ...p, cat: e.target.value }))
-                  }
+                  onChange={(e) => setEditing((p) => ({ ...p, cat: e.target.value }))}
                   className="mt-1 w-full rounded-xl bg-[#F2F3F5] px-3 py-2 text-sm outline-none"
                 >
-                  {INITIAL_CATEGORIES.map((c) => (
+                  {INITIAL_CATEGORIES.filter((c) => c.id !== "destacados").map((c) => (
                     <option key={c.id} value={c.id}>
                       {c.es}
                     </option>
@@ -1284,10 +1192,7 @@ function AdminView({ localInfo, setLocalInfo, items, refresh }) {
                   type="number"
                   value={editing.price}
                   onChange={(e) =>
-                    setEditing((p) => ({
-                      ...p,
-                      price: Number(e.target.value) || 0,
-                    }))
+                    setEditing((p) => ({ ...p, price: Number(e.target.value) || 0 }))
                   }
                   className="mt-1 w-full rounded-xl bg-[#F2F3F5] px-3 py-2 text-sm outline-none"
                 />
@@ -1299,9 +1204,7 @@ function AdminView({ localInfo, setLocalInfo, items, refresh }) {
               <input
                 required
                 value={editing.name_es}
-                onChange={(e) =>
-                  setEditing((p) => ({ ...p, name_es: e.target.value }))
-                }
+                onChange={(e) => setEditing((p) => ({ ...p, name_es: e.target.value }))}
                 className="mt-1 w-full rounded-xl bg-[#F2F3F5] px-3 py-2 text-sm outline-none"
               />
             </label>
@@ -1311,9 +1214,7 @@ function AdminView({ localInfo, setLocalInfo, items, refresh }) {
                 <span className="text-xs text-gray-500">Nombre (EN)</span>
                 <input
                   value={editing.name_en}
-                  onChange={(e) =>
-                    setEditing((p) => ({ ...p, name_en: e.target.value }))
-                  }
+                  onChange={(e) => setEditing((p) => ({ ...p, name_en: e.target.value }))}
                   className="mt-1 w-full rounded-xl bg-[#F2F3F5] px-3 py-2 text-sm outline-none"
                 />
               </label>
@@ -1321,9 +1222,7 @@ function AdminView({ localInfo, setLocalInfo, items, refresh }) {
                 <span className="text-xs text-gray-500">Nombre (PT)</span>
                 <input
                   value={editing.name_pt}
-                  onChange={(e) =>
-                    setEditing((p) => ({ ...p, name_pt: e.target.value }))
-                  }
+                  onChange={(e) => setEditing((p) => ({ ...p, name_pt: e.target.value }))}
                   className="mt-1 w-full rounded-xl bg-[#F2F3F5] px-3 py-2 text-sm outline-none"
                 />
               </label>
@@ -1334,23 +1233,17 @@ function AdminView({ localInfo, setLocalInfo, items, refresh }) {
               <textarea
                 rows={2}
                 value={editing.desc_es}
-                onChange={(e) =>
-                  setEditing((p) => ({ ...p, desc_es: e.target.value }))
-                }
+                onChange={(e) => setEditing((p) => ({ ...p, desc_es: e.target.value }))}
                 className="mt-1 w-full rounded-xl bg-[#F2F3F5] px-3 py-2 text-sm outline-none"
               />
             </label>
 
             <label className="block">
-              <span className="text-xs text-gray-500">
-                Foto (URL o subir archivo)
-              </span>
+              <span className="text-xs text-gray-500">Foto (URL o subir archivo)</span>
               <input
-                placeholder="https://... o /images/lomito.jpg"
+                placeholder="https://..."
                 value={editing.image}
-                onChange={(e) =>
-                  setEditing((p) => ({ ...p, image: e.target.value }))
-                }
+                onChange={(e) => setEditing((p) => ({ ...p, image: e.target.value }))}
                 className="mt-1 w-full rounded-xl bg-[#F2F3F5] px-3 py-2 text-sm outline-none"
               />
               <input
@@ -1372,8 +1265,7 @@ function AdminView({ localInfo, setLocalInfo, items, refresh }) {
               <button
                 type="submit"
                 disabled={saving}
-                className="px-5 py-2 rounded-full text-xs font-semibold text-white flex items-center gap-1.5"
-                style={{ backgroundColor: localInfo.accent }}
+                className="px-5 py-2 rounded-full text-xs font-black text-[#141414] flex items-center gap-1.5 bg-[#F4A602]"
               >
                 <Check className="w-3.5 h-3.5" />
                 {saving ? "Guardando..." : "Guardar"}
