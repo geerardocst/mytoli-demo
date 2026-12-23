@@ -1,0 +1,711 @@
+import React, { useEffect, useMemo, useState } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import {
+  User,
+  Heart,
+  Eye,
+  AlertTriangle,
+  Clock,
+  Search,
+  Plus,
+  QrCode,
+  Download,
+  ExternalLink,
+  LogOut,
+  Pencil,
+  Trash2,
+  Lock,
+  LayoutGrid,
+} from "lucide-react";
+import { supabase } from "./supabaseClient";
+import { obtenerEstadisticasMes, registrarEvento } from "./analytics";
+
+// Colores corporativos Linaje Studio: 50% blanco, 30% verde lima, 20% negro
+const LIME = "#A3E635";
+
+export default function AdminDashboard({
+  localInfo,
+  setLocalInfo,
+  items,
+  refresh,
+  onLogout,
+  onNewItem,
+  onEditItem,
+  onSeedMenu,
+  localSlug,
+}) {
+  const [activeBubble, setActiveBubble] = useState("overview"); // overview | perfil | likes | vistas | agotados | horarios
+  const [search, setSearch] = useState("");
+  const [selectedCat, setSelectedCat] = useState("Todos");
+  const [stats, setStats] = useState(null);
+  const [loadingStats, setLoadingStats] = useState(true);
+  const [now, setNow] = useState(() => new Date());
+
+  const isPro = localInfo?.plan === "pro";
+
+  // Reloj en vivo (fecha y hora)
+  useEffect(() => {
+    const t = setInterval(() => setNow(new Date()), 30000);
+    return () => clearInterval(t);
+  }, []);
+
+  // Cargar estadísticas de Supabase
+  useEffect(() => {
+    let mounted = true;
+    const slug = localInfo?.slug || localSlug;
+    if (!slug) return;
+    obtenerEstadisticasMes(slug)
+      .then((res) => {
+        if (mounted) setStats(res);
+      })
+      .finally(() => {
+        if (mounted) setLoadingStats(false);
+      });
+    return () => {
+      mounted = false;
+    };
+  }, [localInfo?.slug, localSlug, items]);
+
+  // Mapa rápido ID -> plato para cruzar los rankings
+  const itemsById = useMemo(() => {
+    const map = {};
+    (items || []).forEach((it) => {
+      map[it.id] = it;
+    });
+    return map;
+  }, [items]);
+
+  // Categorías únicas
+  const categories = useMemo(() => {
+    const cats = new Set((items || []).map((i) => i.cat).filter(Boolean));
+    return ["Todos", ...Array.from(cats)];
+  }, [items]);
+
+  // Filtrado rápido de platos
+  const filteredItems = useMemo(() => {
+    return (items || []).filter((it) => {
+      const matchCat = selectedCat === "Todos" || it.cat === selectedCat;
+      const q = search.trim().toLowerCase();
+      const matchSearch =
+        !q ||
+        (it.name_es || "").toLowerCase().includes(q) ||
+        (it.cat || "").toLowerCase().includes(q);
+      return matchCat && matchSearch;
+    });
+  }, [items, search, selectedCat]);
+
+  const toggleAvailable = async (item) => {
+    await supabase
+      .from("platos")
+      .update({ available: !item.available })
+      .eq("id", item.id);
+    if (item.available) {
+      await registrarEvento(localInfo?.slug || localSlug, item.id, "agotado");
+    }
+    refresh();
+  };
+
+  const deleteItem = async (id) => {
+    await supabase.from("platos").delete().eq("id", id);
+    refresh();
+  };
+
+  const saveLocalField = async (patch) => {
+    setLocalInfo((prev) => ({ ...prev, ...patch }));
+    await supabase
+      .from("locales")
+      .update(patch)
+      .eq("slug", localInfo?.slug || localSlug);
+  };
+
+  const handleDownloadQR = async (url, filename = "qr-menu.png") => {
+    try {
+      const res = await fetch(url);
+      const blob = await res.blob();
+      const blobUrl = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = blobUrl;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
+    } catch {
+      window.open(url, "_blank", "noopener,noreferrer");
+    }
+  };
+
+  const totalInteracciones = stats?.totalInteracciones || 0;
+  const topLikes = stats?.topLikes || [];
+  const topVistas = stats?.topVistas || [];
+  const topAgotados = stats?.topAgotados || [];
+  const diaPico = stats?.diaPico || "—";
+  const horaPico = stats?.horaPico || "—";
+
+  // Porcentaje visual para el donut verde lima
+  const donutPct = Math.min(100, Math.max(8, totalInteracciones > 0 ? Math.min(100, Math.round((totalInteracciones / 200) * 100)) : 12));
+  const radius = 54;
+  const circumference = 2 * Math.PI * radius;
+  const strokeDashoffset = circumference - (donutPct / 100) * circumference;
+
+  const navBubbles = [
+    { id: "overview", label: "Resumen", icon: LayoutGrid },
+    { id: "perfil", label: "Perfil y QR", icon: User },
+    { id: "likes", label: "Favoritos", icon: Heart },
+    { id: "vistas", label: "Vistas", icon: Eye },
+    { id: "agotados", label: "Agotados", icon: AlertTriangle },
+    { id: "horarios", label: "Horarios", icon: Clock },
+  ];
+
+  const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=400x400&data=${encodeURIComponent(
+    window.location.origin
+  )}`;
+
+  const formattedDate = now.toLocaleDateString("es-CL", {
+    weekday: "short",
+    day: "2-digit",
+    month: "short",
+  });
+  const formattedTime = now.toLocaleTimeString("es-CL", {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+
+  return (
+    <div className="min-h-screen bg-[#F3F4F6] text-[#111111] font-sans flex p-3 md:p-5 gap-4 relative overflow-x-hidden">
+      {/* Barra de progreso superior 3px (CSS-only feel) */}
+      {loadingStats && (
+        <div className="fixed top-0 left-0 right-0 h-[3px] z-50 overflow-hidden bg-transparent">
+          <div className="h-full bg-[#A3E635] animate-pulse w-full" />
+        </div>
+      )}
+
+      {/* SIDEBAR FLOTANTE NEGRA CON BURBUJAS */}
+      <aside className="hidden md:flex flex-col items-center gap-4 sticky top-5 h-[calc(100vh-2.5rem)] w-[74px] shrink-0">
+        {/* Logo superior en círculo verde lima */}
+        <button
+          onClick={() => setActiveBubble("overview")}
+          title="Linaje Studio"
+          className="w-12 h-12 rounded-full bg-[#A3E635] flex items-center justify-center shadow-md hover:scale-105 transition-transform"
+        >
+          <span className="font-black text-black text-lg tracking-tighter">L</span>
+        </button>
+
+        {/* Píldora negra con las 5+ burbujas */}
+        <div className="bg-[#111111] rounded-full py-3 px-2 flex flex-col items-center gap-3 shadow-xl">
+          {navBubbles.map((item) => {
+            const Icon = item.icon;
+            const active = activeBubble === item.id;
+            return (
+              <button
+                key={item.id}
+                onClick={() => setActiveBubble(item.id)}
+                title={item.label}
+                className={`w-11 h-11 rounded-full flex items-center justify-center transition-all ${
+                  active
+                    ? "bg-white text-[#111111] shadow-md scale-105"
+                    : "bg-[#242424] text-white/75 hover:text-white hover:bg-[#333333]"
+                }`}
+              >
+                <Icon size={19} strokeWidth={2.2} />
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Sello inferior */}
+        <div className="mt-auto text-center">
+          <span className="text-[10px] font-bold uppercase tracking-widest text-neutral-400 [writing-mode:vertical-rl] rotate-180">
+            Linaje Studio
+          </span>
+        </div>
+      </aside>
+
+      {/* CONTENIDO PRINCIPAL */}
+      <main className="flex-1 max-w-[1400px] mx-auto w-full flex flex-col gap-4">
+        {/* HEADER SUPERIOR */}
+        <header className="flex flex-wrap items-center justify-between gap-3 bg-white/80 backdrop-blur-md border border-white rounded-3xl px-4 py-3 shadow-sm">
+          <div className="flex items-center gap-3 flex-1 min-w-[220px]">
+            <div className="relative flex-1 max-w-sm">
+              <Search
+                size={16}
+                className="absolute left-3.5 top-1/2 -translate-y-1/2 text-neutral-400"
+              />
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Buscar plato o categoría..."
+                className="w-full bg-[#F3F4F6] text-sm pl-9 pr-4 py-2 rounded-full outline-none focus:ring-2 focus:ring-[#A3E635] transition"
+              />
+            </div>
+            <div className="hidden sm:flex flex-col text-xs leading-tight text-neutral-500">
+              <span className="font-semibold text-[#111111]">
+                  {localInfo?.nombre || localInfo?.name || "Mi Local"}
+              </span>
+              <span className="capitalize">
+                {formattedDate} · {formattedTime}
+              </span>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            {items.length === 0 && onSeedMenu && (
+              <button
+                onClick={onSeedMenu}
+                className="inline-flex items-center gap-1.5 bg-[#F3F4F6] hover:bg-neutral-200 text-[#111111] font-semibold text-xs px-4 py-2.5 rounded-full transition"
+              >
+                Cargar menú inicial
+              </button>
+            )}
+            <button
+              onClick={onNewItem}
+              className="inline-flex items-center gap-1.5 bg-[#A3E635] hover:bg-[#84CC16] text-[#111111] font-bold text-xs px-4 py-2.5 rounded-full transition shadow-sm"
+            >
+              <Plus size={15} /> Nuevo plato
+            </button>
+            <a
+              href="/"
+              className="inline-flex items-center gap-1.5 bg-[#111111] hover:bg-neutral-800 text-white font-semibold text-xs px-4 py-2.5 rounded-full transition"
+            >
+              <ExternalLink size={14} /> Ver carta
+            </a>
+            <button
+              onClick={onLogout}
+              className="inline-flex items-center gap-1.5 bg-[#F3F4F6] hover:bg-neutral-200 text-[#111111] font-semibold text-xs px-3.5 py-2.5 rounded-full transition"
+              title="Salir"
+            >
+              <LogOut size={14} />
+            </button>
+          </div>
+        </header>
+
+        {/* Navegación móvil (burbujas en fila) */}
+        <div className="flex md:hidden items-center gap-2 overflow-x-auto pb-1">
+          {navBubbles.map((item) => {
+            const Icon = item.icon;
+            const active = activeBubble === item.id;
+            return (
+              <button
+                key={item.id}
+                onClick={() => setActiveBubble(item.id)}
+                className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold shrink-0 transition ${
+                  active
+                    ? "bg-[#111111] text-white"
+                    : "bg-white text-neutral-600"
+                }`}
+              >
+                <Icon size={14} /> {item.label}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* VISTAS DINÁMICAS */}
+        <AnimatePresence mode="wait">
+          {/* VISTA PERFIL Y QR ETERNO */}
+          {activeBubble === "perfil" && (
+            <motion.section
+              key="perfil"
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.22 }}
+              className="grid grid-cols-1 md:grid-cols-2 gap-4"
+            >
+              <div className="bg-white/90 backdrop-blur-md rounded-3xl p-6 shadow-sm border border-white flex flex-col gap-4">
+                <h2 className="text-lg font-extrabold tracking-tight">
+                  Datos del local
+                </h2>
+                <label className="text-xs font-semibold text-neutral-500">
+                  Nombre
+                  <input
+                    defaultValue={localInfo?.nombre || localInfo?.name || ""}
+                    onBlur={(e) => saveLocalField({ nombre: e.target.value })}
+                    className="mt-1 w-full bg-[#F3F4F6] text-[#111111] text-sm px-4 py-2.5 rounded-2xl outline-none focus:ring-2 focus:ring-[#A3E635]"
+                  />
+                </label>
+                <label className="text-xs font-semibold text-neutral-500">
+                  Dirección
+                  <input
+                    defaultValue={localInfo?.direccion || localInfo?.address || ""}
+                    onBlur={(e) => saveLocalField({ direccion: e.target.value })}
+                    className="mt-1 w-full bg-[#F3F4F6] text-[#111111] text-sm px-4 py-2.5 rounded-2xl outline-none focus:ring-2 focus:ring-[#A3E635]"
+                  />
+                </label>
+                <label className="text-xs font-semibold text-neutral-500">
+                  Color principal del menú
+                  <div className="mt-1 flex items-center gap-3">
+                    <input
+                      type="color"
+                      defaultValue={localInfo?.accent || localInfo?.primary_color || "#f4a602"}
+                      onBlur={(e) =>
+                        saveLocalField({ accent: e.target.value })
+                      }
+                      className="w-10 h-10 rounded-xl cursor-pointer border-0"
+                    />
+                    <span className="text-sm font-mono bg-[#F3F4F6] px-3 py-2 rounded-xl">
+                      {localInfo?.accent || localInfo?.primary_color || "#f4a602"}
+                    </span>
+                  </div>
+                </label>
+              </div>
+
+              <div className="bg-white/90 backdrop-blur-md rounded-3xl p-6 shadow-sm border border-white flex flex-col items-center justify-center gap-4 text-center">
+                <div className="inline-flex items-center gap-2 font-extrabold text-lg">
+                  <QrCode size={20} /> QR Eterno
+                </div>
+                <img
+                  src={qrUrl}
+                  alt="QR del menú"
+                  className="w-44 h-44 rounded-2xl border border-neutral-100 p-2 bg-white shadow-sm"
+                />
+                <button
+                  onClick={() => handleDownloadQR(qrUrl, "qr-linaje.png")}
+                  className="inline-flex items-center gap-2 bg-[#A3E635] hover:bg-[#84CC16] text-[#111111] font-bold text-xs px-5 py-2.5 rounded-full transition"
+                >
+                  <Download size={15} /> Descargar QR (PNG)
+                </button>
+              </div>
+            </motion.section>
+          )}
+
+          {/* VISTA OVERVIEW: BENTO GRID (GRÁFICOS 1, 2, 3, 4) + LISTA RÁPIDA */}
+          {activeBubble !== "perfil" && (
+            <motion.div
+              key={activeBubble}
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.22 }}
+              className="flex flex-col gap-4"
+            >
+              {/* BENTO GRID DE GRÁFICOS */}
+              <div className="relative">
+                {!isPro && (
+                  <div className="absolute inset-0 z-20 rounded-3xl bg-white/75 backdrop-blur-sm flex flex-col items-center justify-center text-center p-6 border border-white">
+                    <div className="w-12 h-12 rounded-full bg-[#111111] text-[#A3E635] flex items-center justify-center mb-3">
+                      <Lock size={20} />
+                    </div>
+                    <h3 className="text-lg font-extrabold">
+                      Estadísticas Inteligentes · Plan Pro
+                    </h3>
+                    <p className="text-xs text-neutral-600 max-w-md mt-1">
+                      Activa el Plan Pro para ver tus platos favoritos, los más
+                      vistos, alertas de agotados y horarios pico en tiempo real.
+                    </p>
+                  </div>
+                )}
+
+                {loadingStats ? (
+                  <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                    <div className="h-[260px] rounded-3xl bg-neutral-200 animate-pulse" />
+                    <div className="flex flex-col gap-4">
+                      <div className="h-[122px] rounded-3xl bg-neutral-200 animate-pulse" />
+                      <div className="h-[122px] rounded-3xl bg-neutral-200 animate-pulse" />
+                    </div>
+                    <div className="h-[260px] rounded-3xl bg-neutral-200 animate-pulse" />
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                    {/* GRÁFICO 1: Actividad mensual (Donut verde lima) */}
+                    <div className="bg-white/90 backdrop-blur-md rounded-3xl p-6 shadow-sm border border-white flex flex-col justify-between min-h-[260px]">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <p className="text-xs font-semibold text-neutral-400 uppercase tracking-wider">
+                            Actividad
+                          </p>
+                          <h2 className="text-xl font-extrabold tracking-tight">
+                            Últimos 30 días
+                          </h2>
+                        </div>
+                        <span className="text-[11px] font-bold bg-[#A3E635]/25 text-[#111111] px-2.5 py-1 rounded-full">
+                          Pro
+                        </span>
+                      </div>
+
+                      <div className="flex items-center justify-between gap-4 mt-4">
+                        <div className="flex flex-col gap-2 text-xs">
+                          <div className="flex items-center justify-between gap-4">
+                            <span className="text-neutral-500">Favoritos</span>
+                            <span className="font-bold">
+                              {topLikes.reduce((a, b) => a + b.total, 0)}
+                            </span>
+                          </div>
+                          <div className="flex items-center justify-between gap-4">
+                            <span className="text-neutral-500">Vistas</span>
+                            <span className="font-bold">
+                              {topVistas.reduce((a, b) => a + b.total, 0)}
+                            </span>
+                          </div>
+                          <div className="flex items-center justify-between gap-4">
+                            <span className="text-neutral-500">Agotados</span>
+                            <span className="font-bold">
+                              {topAgotados.reduce((a, b) => a + b.total, 0)}
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="relative w-32 h-32 shrink-0 flex items-center justify-center">
+                          <svg className="w-32 h-32 -rotate-90" viewBox="0 0 130 130">
+                            <circle
+                              cx="65"
+                              cy="65"
+                              r={radius}
+                              fill="none"
+                              stroke="#E5E7EB"
+                              strokeWidth="12"
+                            />
+                            <circle
+                              cx="65"
+                              cy="65"
+                              r={radius}
+                              fill="none"
+                              stroke={LIME}
+                              strokeWidth="12"
+                              strokeLinecap="round"
+                              strokeDasharray={circumference}
+                              strokeDashoffset={strokeDashoffset}
+                              className="transition-all duration-700"
+                            />
+                          </svg>
+                          <div className="absolute inset-0 flex flex-col items-center justify-center">
+                            <span className="text-2xl font-black tracking-tight">
+                              {totalInteracciones}
+                            </span>
+                            <span className="text-[10px] text-neutral-500 font-semibold">
+                              eventos
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* GRÁFICOS 2 y 3 (CENTRO APILADOS) */}
+                    <div className="flex flex-col gap-4">
+                      {/* GRÁFICO 2: Top Favoritos */}
+                      <div className="bg-white/90 backdrop-blur-md rounded-3xl p-5 shadow-sm border border-white flex-1">
+                        <div className="flex items-center justify-between mb-3">
+                          <h3 className="text-sm font-extrabold flex items-center gap-1.5">
+                            <Heart size={15} className="text-red-500" /> Top Favoritos
+                          </h3>
+                          <span className="text-[10px] font-semibold text-neutral-400">
+                            Likes
+                          </span>
+                        </div>
+                        {topLikes.length === 0 ? (
+                          <p className="text-xs text-neutral-400">
+                            Sin registros aún este mes.
+                          </p>
+                        ) : (
+                          <div className="flex flex-col gap-2">
+                            {topLikes.slice(0, 3).map((r) => {
+                              const name =
+                                itemsById[r.plato_id]?.name_es ||
+                                `Plato #${r.plato_id}`;
+                              const pct = Math.max(
+                                15,
+                                Math.round((r.total / topLikes[0].total) * 100)
+                              );
+                              return (
+                                <div key={r.plato_id} className="text-xs">
+                                  <div className="flex justify-between mb-0.5">
+                                    <span className="font-semibold truncate pr-2">
+                                      {name}
+                                    </span>
+                                    <span className="font-bold">{r.total}</span>
+                                  </div>
+                                  <div className="h-1.5 w-full bg-[#F3F4F6] rounded-full overflow-hidden">
+                                    <div
+                                      className="h-full bg-[#A3E635] rounded-full"
+                                      style={{ width: `${pct}%` }}
+                                    />
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+
+                      {/* GRÁFICO 3: Alertas de Stock (Agotados) */}
+                      <div className="bg-white/90 backdrop-blur-md rounded-3xl p-5 shadow-sm border border-white flex-1">
+                        <div className="flex items-center justify-between mb-3">
+                          <h3 className="text-sm font-extrabold flex items-center gap-1.5">
+                            <AlertTriangle size={15} className="text-amber-500" />{" "}
+                            Alertas de Stock
+                          </h3>
+                          <span className="text-[10px] font-semibold text-neutral-400">
+                            Agotados
+                          </span>
+                        </div>
+                        {topAgotados.length === 0 ? (
+                          <p className="text-xs text-neutral-400">
+                            Sin platos agotados registrados.
+                          </p>
+                        ) : (
+                          <div className="flex flex-col gap-1.5">
+                            {topAgotados.slice(0, 3).map((r) => (
+                              <div
+                                key={r.plato_id}
+                                className="flex items-center justify-between text-xs bg-[#F3F4F6] px-3 py-1.5 rounded-xl"
+                              >
+                                <span className="font-semibold truncate pr-2">
+                                  {itemsById[r.plato_id]?.name_es ||
+                                    `Plato #${r.plato_id}`}
+                                </span>
+                                <span className="font-bold bg-[#111111] text-[#A3E635] px-2 py-0.5 rounded-full text-[10px]">
+                                  {r.total}x
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* GRÁFICO 4: Horarios Pico y Más Vistos */}
+                    <div className="bg-white/90 backdrop-blur-md rounded-3xl p-6 shadow-sm border border-white flex flex-col justify-between min-h-[260px]">
+                      <div>
+                        <p className="text-xs font-semibold text-neutral-400 uppercase tracking-wider">
+                          Tráfico
+                        </p>
+                        <h2 className="text-xl font-extrabold tracking-tight">
+                          Hora y Día Pico
+                        </h2>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-3 my-4">
+                        <div className="bg-[#111111] text-white rounded-2xl p-4">
+                          <span className="text-[10px] text-white/60 uppercase font-semibold">
+                            Día pico
+                          </span>
+                          <p className="text-lg font-black text-[#A3E635] mt-1">
+                            {diaPico}
+                          </p>
+                        </div>
+                        <div className="bg-[#A3E635] text-[#111111] rounded-2xl p-4">
+                          <span className="text-[10px] text-black/60 uppercase font-semibold">
+                            Hora pico
+                          </span>
+                          <p className="text-lg font-black mt-1">{horaPico}</p>
+                        </div>
+                      </div>
+
+                      <div>
+                        <p className="text-[11px] font-bold text-neutral-500 mb-2 flex items-center gap-1">
+                          <Eye size={13} /> Más vistos
+                        </p>
+                        {topVistas.length === 0 ? (
+                          <p className="text-xs text-neutral-400">
+                            Sin vistas registradas aún.
+                          </p>
+                        ) : (
+                          <div className="flex flex-wrap gap-1.5">
+                            {topVistas.slice(0, 3).map((r) => (
+                              <span
+                                key={r.plato_id}
+                                className="text-[11px] font-semibold bg-[#F3F4F6] px-2.5 py-1 rounded-full"
+                              >
+                                {itemsById[r.plato_id]?.name_es ||
+                                  `Plato #${r.plato_id}`}{" "}
+                                <b>({r.total})</b>
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* EDICIÓN RÁPIDA DE PLATOS (Estilo Recent Timesheets) */}
+              <section className="bg-white/90 backdrop-blur-md rounded-3xl p-5 shadow-sm border border-white">
+                <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+                  <div className="flex items-center gap-3 flex-wrap">
+                    <h2 className="text-base font-extrabold tracking-tight">
+                      Edición rápida ({filteredItems.length})
+                    </h2>
+                    <div className="flex items-center gap-1.5 overflow-x-auto">
+                      {categories.map((cat) => (
+                        <button
+                          key={cat}
+                          onClick={() => setSelectedCat(cat)}
+                          className={`text-[11px] font-semibold px-3 py-1 rounded-full transition shrink-0 ${
+                            selectedCat === cat
+                              ? "bg-[#111111] text-white"
+                              : "bg-[#F3F4F6] text-neutral-600 hover:bg-neutral-200"
+                          }`}
+                        >
+                          {cat}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex flex-col divide-y divide-neutral-100 max-h-[380px] overflow-y-auto pr-1">
+                  {filteredItems.map((item) => (
+                    <div
+                      key={item.id}
+                      className="flex items-center justify-between gap-3 py-2.5 hover:bg-[#F9FAFB] px-2 rounded-2xl transition"
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        {item.image || item.img ? (
+                          <img
+                            src={item.image || item.img}
+                            alt={item.name_es}
+                            className="w-10 h-10 rounded-full object-cover shrink-0 bg-neutral-100"
+                          />
+                        ) : (
+                          <div className="w-10 h-10 rounded-full bg-[#F3F4F6] shrink-0" />
+                        )}
+                        <div className="min-w-0">
+                          <p className="text-sm font-bold truncate">
+                            {item.name_es}
+                          </p>
+                          <p className="text-[11px] text-neutral-500">
+                            ${Number(item.price || 0).toLocaleString("es-CL")} ·{" "}
+                            {item.cat}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2 shrink-0">
+                        <button
+                          onClick={() => toggleAvailable(item)}
+                          className={`text-[11px] font-bold px-3 py-1.5 rounded-full transition ${
+                            item.available
+                              ? "bg-[#A3E635]/30 text-[#111111]"
+                              : "bg-[#111111] text-white"
+                          }`}
+                        >
+                          {item.available ? "Disponible" : "Agotado"}
+                        </button>
+                        <button
+                          onClick={() => onEditItem?.(item)}
+                          className="w-8 h-8 rounded-full bg-[#F3F4F6] hover:bg-neutral-200 flex items-center justify-center text-neutral-700"
+                          title="Editar"
+                        >
+                          <Pencil size={14} />
+                        </button>
+                        <button
+                          onClick={() => deleteItem(item.id)}
+                          className="w-8 h-8 rounded-full bg-[#F3F4F6] hover:bg-red-100 hover:text-red-600 flex items-center justify-center text-neutral-500"
+                          title="Eliminar"
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </main>
+    </div>
+  );
+}

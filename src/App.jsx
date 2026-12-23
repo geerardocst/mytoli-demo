@@ -7,13 +7,7 @@ import {
   ShoppingBag,
   X,
   ArrowLeft,
-  QrCode,
-  Download,
-  Trash2,
-  Edit3,
   Check,
-  Image as ImageIcon,
-  UploadCloud,
   Flame,
   LayoutGrid,
   UtensilsCrossed,
@@ -22,6 +16,13 @@ import {
   CakeSlice,
 } from "lucide-react";
 import { supabase } from "./supabaseClient";
+import AdminDashboard from "./AdminDashboard";
+import {
+  registrarEvento,
+  yaDioLikeHoy,
+  marcarLikeLocal,
+  obtenerResumenLikes,
+} from "./analytics";
 
 const LOCAL_SLUG = "mytoli";
 
@@ -845,13 +846,6 @@ const EXCHANGE_RATES = {
   pt: { rate: 170, currency: "BRL", locale: "pt-BR", decimals: 2 },
 };
 
-const formatCLP = (amount) =>
-  new Intl.NumberFormat("es-CL", {
-    style: "currency",
-    currency: "CLP",
-    maximumFractionDigits: 0,
-  }).format(amount || 0);
-
 const formatPrice = (amountCLP, lang = "es") => {
   const cfg = EXCHANGE_RATES[lang] || EXCHANGE_RATES.es;
   const converted = (amountCLP || 0) / cfg.rate;
@@ -950,6 +944,7 @@ export default function App() {
 
 /* ==================== VISTA CLIENTE (MY TOLI - EDITORIAL PRO) ==================== */
 function ClientView({ localInfo, items, mesa }) {
+  const localSlug = localInfo?.slug;
   const [lang, setLang] = useState("es");
   const [activeCat, setActiveCat] = useState("popular");
   const [activeTag, setActiveTag] = useState("all");
@@ -966,6 +961,18 @@ function ClientView({ localInfo, items, mesa }) {
     }
   });
   const [localStarCounts, setLocalStarCounts] = useState({});
+  const [likesConteo, setLikesConteo] = useState({});
+  const [top3Ids, setTop3Ids] = useState([]);
+  const [likedHoy, setLikedHoy] = useState({});
+
+  useEffect(() => {
+    if (!localSlug) return;
+
+    obtenerResumenLikes(localSlug).then(({ conteo, top3Ids: resumenTop3 }) => {
+      setLikesConteo(conteo);
+      setTop3Ids(resumenTop3);
+    });
+  }, [localSlug]);
 
   const t = UI[lang];
   const brand = localInfo.accent || "#F4A602";
@@ -1044,6 +1051,20 @@ function ClientView({ localInfo, items, mesa }) {
     localStorage.setItem("starred_items_mytoli", JSON.stringify(updated));
 
     await supabase.from("platos").update({ stars: nextStars }).eq("id", item.id);
+  };
+
+  const handleLike = async (e, platoId) => {
+    e.stopPropagation();
+    if (yaDioLikeHoy(platoId) || likedHoy[platoId]) return;
+
+    marcarLikeLocal(platoId);
+    setLikedHoy((prev) => ({ ...prev, [platoId]: true }));
+    setLikesConteo((prev) => ({
+      ...prev,
+      [platoId]: (prev[platoId] || 0) + 1,
+    }));
+
+    await registrarEvento(localSlug, platoId, "like");
   };
 
   const catIcons = {
@@ -1264,6 +1285,7 @@ function ClientView({ localInfo, items, mesa }) {
                     whileTap={{ scale: 0.96 }}
                     transition={{ duration: 0.18 }}
                     onClick={() => {
+                      registrarEvento(localSlug, item.id, "vista");
                       setSelectedItem(item);
                       setMediaSlide(0);
                     }}
@@ -1288,6 +1310,19 @@ function ClientView({ localInfo, items, mesa }) {
                           {t.soldOut}
                         </span>
                       )}
+                      <button
+                        type="button"
+                        onClick={(e) => handleLike(e, item.id)}
+                        className="absolute top-2 right-2 min-w-8 h-8 px-2 rounded-full bg-white/90 shadow-sm flex items-center justify-center gap-1 text-xs"
+                        aria-label={likedHoy[item.id] || yaDioLikeHoy(item.id) ? "Ya te gusta este plato" : "Me gusta este plato"}
+                      >
+                        <span>{likedHoy[item.id] || yaDioLikeHoy(item.id) ? "❤️" : "🤍"}</span>
+                        {(likesConteo[item.id] || 0) > 0 && (
+                          <span className="font-bold text-[#141414]">
+                            {likesConteo[item.id]}
+                          </span>
+                        )}
+                      </button>
                     </div>
 
                     <div className="p-3 flex flex-col flex-1 justify-between">
@@ -1295,6 +1330,11 @@ function ClientView({ localInfo, items, mesa }) {
                         <p className="text-[10px] font-bold uppercase tracking-wider text-gray-400">
                           {item.cat || "MYTOLI"}
                         </p>
+                        {top3Ids.includes(item.id) && (
+                          <span className="inline-block mt-1 px-1.5 py-0.5 rounded-full bg-[#F7F2E8] text-[9px] font-bold text-[#8A6500]">
+                            ⭐ Favorito
+                          </span>
+                        )}
                         <h3 className="text-[15px] font-extrabold leading-snug line-clamp-2 mt-0.5 text-[#141414]">
                           {getName(item)}
                         </h3>
@@ -1614,8 +1654,6 @@ function AdminView({ localInfo, setLocalInfo, items, refresh }) {
   const [editing, setEditing] = useState(null);
   const [saving, setSaving] = useState(false);
   const [uploadingVideo, setUploadingVideo] = useState(false);
-  const [searchTerm, setSearchTerm] = useState("");
-  const [filterCat, setFilterCat] = useState("all");
   const [session, setSession] = useState(null);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -1637,25 +1675,6 @@ function AdminView({ localInfo, setLocalInfo, items, refresh }) {
     return () => subscription.unsubscribe();
   }, []);
 
-  const publicUrl =
-    typeof window !== "undefined"
-      ? `${window.location.origin}/`
-      : "https://mytoli.linajestudio.cl/";
-
-  const qrImgUrl = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(
-    publicUrl
-  )}`;
-
-  const filteredItems = items.filter((item) => {
-    const matchCat = filterCat === "all" ? true : item.cat === filterCat;
-    const q = searchTerm.trim().toLowerCase();
-    const matchQ =
-      !q ||
-      (item.name_es || "").toLowerCase().includes(q) ||
-      (item.cat || "").toLowerCase().includes(q);
-    return matchCat && matchQ;
-  });
-
   const handleLogin = async (e) => {
     e.preventDefault();
     setAuthError("");
@@ -1665,48 +1684,6 @@ function AdminView({ localInfo, setLocalInfo, items, refresh }) {
 
   const handleLogout = async () => {
     await supabase.auth.signOut();
-  };
-
-  const handleDownloadQR = async (url, filename = "qr-mytoli.png") => {
-    try {
-      const response = await fetch(url);
-      const blob = await response.blob();
-      const blobUrl = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = blobUrl;
-      link.download = filename;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
-    } catch {
-      window.open(url, "_blank", "noopener,noreferrer");
-    }
-  };
-
-  const saveLocalField = async (patch) => {
-    setLocalInfo((prev) => ({ ...prev, ...patch }));
-    await supabase.from("locales").update(patch).eq("slug", LOCAL_SLUG);
-  };
-
-  const toggleAvailable = async (item) => {
-    await supabase
-      .from("platos")
-      .update({ available: !item.available })
-      .eq("id", item.id);
-    refresh();
-  };
-
-  const deleteItem = async (id) => {
-    await supabase.from("platos").delete().eq("id", id);
-    refresh();
-  };
-
-  const seedMenu = async () => {
-    setSaving(true);
-    await supabase.from("platos").insert(SEED_ITEMS);
-    await refresh();
-    setSaving(false);
   };
 
   const saveItem = async (e) => {
@@ -1777,6 +1754,13 @@ function AdminView({ localInfo, setLocalInfo, items, refresh }) {
     setUploadingVideo(false);
   };
 
+  const seedMenu = async () => {
+    setSaving(true);
+    await supabase.from("platos").insert(SEED_ITEMS);
+    await refresh();
+    setSaving(false);
+  };
+
   if (authLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-[#F7F8FA] text-gray-600 font-semibold">
@@ -1830,228 +1814,37 @@ function AdminView({ localInfo, setLocalInfo, items, refresh }) {
     );
   }
 
+  const openNewItem = () =>
+    setEditing({
+      cat: "chilena",
+      name_es: "",
+      name_en: "",
+      name_pt: "",
+      desc_es: "",
+      desc_en: "",
+      desc_pt: "",
+      price: 7200,
+      available: true,
+      featured: true,
+      image: "",
+      video: "",
+    });
+
+  const openEditItem = (item) => setEditing({ ...item });
+
   return (
-    <div className="min-h-screen bg-[#F7F8FA] text-[#111827] font-sans pb-16">
-      <header className="sticky top-0 z-20 bg-[#141414] text-white px-4 py-3 flex items-center justify-between gap-2">
-        <h1 className="text-base font-extrabold truncate">
-          Admin ·{" "}
-          <span className="text-[#F4A602]">{localInfo?.nombre || "My Toli"}</span>
-        </h1>
-        <div className="flex items-center gap-2 shrink-0">
-          <button
-            onClick={handleLogout}
-            className="px-3 py-1.5 rounded-full bg-white/10 text-white text-xs font-bold"
-          >
-            Salir
-          </button>
-          <a
-            href={publicUrl}
-            target="_blank"
-            rel="noreferrer"
-            className="px-3 py-1.5 rounded-full bg-[#F4A602] text-[#141414] text-xs font-black"
-          >
-            Ver carta
-          </a>
-        </div>
-      </header>
-
-      <main className="max-w-4xl mx-auto px-5 py-6 space-y-6">
-        <div className="grid md:grid-cols-3 gap-5">
-          <div className="md:col-span-2 bg-white rounded-2xl p-5 border border-gray-200 space-y-3">
-            <h2 className="font-extrabold text-sm text-[#141414] mb-4">
-              Datos del local
-            </h2>
-            <div className="grid sm:grid-cols-2 gap-3">
-              <label className="block">
-                <span className="text-xs text-gray-500">Nombre</span>
-                <input
-                  value={localInfo.nombre}
-                  onChange={(e) => saveLocalField({ nombre: e.target.value })}
-                  className="mt-1 w-full rounded-xl bg-[#F2F3F5] px-3 py-2 text-sm outline-none"
-                />
-              </label>
-              <label className="block">
-                <span className="text-xs text-gray-500">Color principal</span>
-                <div className="mt-1 flex items-center gap-2">
-                  <input
-                    type="color"
-                    value={localInfo.accent}
-                    onChange={(e) => saveLocalField({ accent: e.target.value })}
-                    className="w-10 h-9 rounded-lg border-0 bg-transparent cursor-pointer"
-                  />
-                  <input
-                    value={localInfo.accent}
-                    onChange={(e) => saveLocalField({ accent: e.target.value })}
-                    className="flex-1 rounded-xl bg-[#F2F3F5] px-3 py-2 text-sm outline-none"
-                  />
-                </div>
-              </label>
-            </div>
-            <label className="block">
-              <span className="text-xs text-gray-500">Dirección</span>
-              <input
-                value={localInfo.direccion || ""}
-                onChange={(e) => saveLocalField({ direccion: e.target.value })}
-                className="mt-1 w-full rounded-xl bg-[#F2F3F5] px-3 py-2 text-sm outline-none"
-              />
-            </label>
-          </div>
-
-          <div className="bg-white rounded-2xl p-5 border border-gray-200 flex flex-col items-center text-center">
-            <div className="flex items-center gap-1.5 font-bold text-sm mb-2">
-              <QrCode className="w-4 h-4" />
-              QR Eterno
-            </div>
-            <img
-              src={qrImgUrl}
-              alt="QR del menú"
-              className="w-32 h-32 rounded-xl border border-gray-100 p-1"
-            />
-            <button
-              type="button"
-              onClick={() => handleDownloadQR(qrImgUrl, "qr-mytoli.png")}
-              className="mt-3 px-4 py-2 rounded-full text-xs font-black text-[#141414] flex items-center gap-1.5 bg-[#F4A602]"
-            >
-              <Download className="w-3.5 h-3.5" />
-              Descargar QR (PNG)
-            </button>
-          </div>
-        </div>
-
-        <div className="bg-white rounded-2xl p-5 border border-gray-200">
-          {/* Cabecera: Platos en negro + Botones de categoría + Nuevo plato */}
-          <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 className="font-extrabold text-sm text-[#141414] mr-1">
-                Platos ({filteredItems.length})
-              </h2>
-              <button
-                type="button"
-                onClick={() => setFilterCat("all")}
-                className={`px-3 py-1 rounded-full text-xs font-bold transition ${
-                  filterCat === "all"
-                    ? "bg-[#141414] text-[#F4A602]"
-                    : "bg-[#F2F3F5] text-[#141414] hover:bg-gray-200"
-                }`}
-              >
-                Todos
-              </button>
-              {INITIAL_CATEGORIES.filter((c) => c.id !== "destacados").map((c) => (
-                <button
-                  key={c.id}
-                  type="button"
-                  onClick={() => setFilterCat(c.id)}
-                  className={`px-3 py-1 rounded-full text-xs font-bold transition ${
-                    filterCat === c.id
-                      ? "bg-[#141414] text-[#F4A602]"
-                      : "bg-[#F2F3F5] text-[#141414] hover:bg-gray-200"
-                  }`}
-                >
-                  {c.es}
-                </button>
-              ))}
-            </div>
-
-            <div className="flex items-center gap-2">
-              {items.length === 0 && (
-                <button
-                  disabled={saving}
-                  onClick={seedMenu}
-                  className="px-4 py-2 rounded-full text-xs font-semibold bg-[#F2F3F5] text-[#111827] flex items-center gap-1.5"
-                >
-                  <UploadCloud className="w-3.5 h-3.5" />
-                  Cargar menú inicial
-                </button>
-              )}
-              <button
-                onClick={() =>
-                  setEditing({
-                    cat: filterCat !== "all" ? filterCat : "chilena",
-                    name_es: "",
-                    name_en: "",
-                    name_pt: "",
-                    desc_es: "",
-                    desc_en: "",
-                    desc_pt: "",
-                    price: 7200,
-                    available: true,
-                    featured: true,
-                    image: "",
-                  })
-                }
-                className="px-4 py-2 rounded-full text-xs font-black text-[#141414] flex items-center gap-1.5 bg-[#F4A602]"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                Nuevo plato
-              </button>
-            </div>
-          </div>
-
-          <input
-            type="search"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="🔍 Buscar plato o categoría..."
-            className="w-full mb-4 px-4 py-3 rounded-xl bg-white border border-gray-300 text-sm text-[#141414] focus:outline-none focus:border-black"
-          />
-
-          <div className="space-y-2.5">
-            {filteredItems.map((item) => (
-              <div
-                key={item.id}
-                className="flex flex-wrap items-center justify-between gap-3 bg-[#F7F8FA] rounded-xl p-3"
-              >
-                <div className="flex items-center gap-3 min-w-0 text-left">
-                  <div className="w-11 h-11 rounded-full bg-white overflow-hidden flex items-center justify-center border border-gray-200 shrink-0">
-                    {item.image ? (
-                      <img
-                        src={item.image}
-                        alt={item.name_es}
-                        className="w-full h-full object-cover"
-                      />
-                    ) : (
-                      <ImageIcon className="w-4 h-4 text-gray-500" />
-                    )}
-                  </div>
-                  <div className="min-w-0 text-left">
-                    <p className="text-sm font-bold truncate text-[#141414] text-left">
-                      {item.name_es}
-                    </p>
-                    <p className="text-xs text-gray-500 tabular-nums text-left">
-                      {formatCLP(item.price)} · {item.cat}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <button
-                    onClick={() => toggleAvailable(item)}
-                    className={`px-3 py-1.5 rounded-full text-xs font-semibold ${
-                      item.available
-                        ? "bg-emerald-100 text-emerald-700"
-                        : "bg-gray-200 text-gray-600"
-                    }`}
-                  >
-                    {item.available ? "Disponible" : "Agotado"}
-                  </button>
-                  <button
-                    onClick={() => setEditing({ ...item })}
-                    className="p-2 rounded-full bg-white border border-gray-200 text-gray-600"
-                  >
-                    <Edit3 className="w-3.5 h-3.5" />
-                  </button>
-                  <button
-                    onClick={() => deleteItem(item.id)}
-                    className="p-2 rounded-full bg-white border border-gray-200 text-rose-500"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </main>
+    <>
+      <AdminDashboard
+        localInfo={localInfo}
+        setLocalInfo={setLocalInfo}
+        items={items}
+        refresh={refresh}
+        onLogout={handleLogout}
+        onNewItem={openNewItem}
+        onEditItem={openEditItem}
+        onSeedMenu={seedMenu}
+        localSlug={LOCAL_SLUG}
+      />
 
       {editing && (
         <div className="fixed inset-0 z-40 bg-black/50 flex items-center justify-center p-4">
@@ -2194,6 +1987,6 @@ function AdminView({ localInfo, setLocalInfo, items, refresh }) {
           </form>
         </div>
       )}
-    </div>
+    </>
   );
 }
