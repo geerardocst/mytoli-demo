@@ -955,7 +955,7 @@ export default function App() {
           />
         </motion.div>
         <p className={`text-sm font-semibold tracking-wide ${splashDarkMode ? "text-neutral-300" : "text-[#374151]"}`}>
-          Cargando Linaje Studio...
+          Cargando Menú Inteligente
         </p>
         <div className={`mt-5 h-[3px] w-40 overflow-hidden rounded-full ${splashDarkMode ? "bg-white/15" : "bg-[#111111]/10"}`}>
           <motion.div

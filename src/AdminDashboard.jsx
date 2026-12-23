@@ -380,13 +380,13 @@ export default function AdminDashboard({
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2 w-full sm:w-auto">
+          <div className="flex items-center justify-between gap-1.5 w-full flex-nowrap md:w-auto md:gap-2">
             {items.length === 0 && onSeedMenu && (
               <motion.button
                 onClick={onSeedMenu}
                 whileTap={{ scale: 0.92 }}
                 whileHover={{ scale: 1.04 }}
-                className="inline-flex items-center gap-1.5 bg-[#F3F4F6] hover:bg-neutral-200 text-[#111111] font-semibold text-xs px-4 py-2.5 rounded-full transition"
+                className="hidden md:inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 bg-[#F3F4F6] hover:bg-neutral-200 text-[#111111] font-semibold text-xs px-4 py-2.5 rounded-full transition"
               >
                 Cargar menú inicial
               </motion.button>
@@ -396,18 +396,32 @@ export default function AdminDashboard({
               whileTap={{ scale: 0.96 }}
               transition={{ duration: 0.08 }}
               whileHover={{ scale: 1.04 }}
-              className="dashboard-lime-contrast glow-border inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 bg-[#ccff00] hover:bg-[#ccff00] text-[#111111] font-bold px-3 py-2 text-[11px] sm:px-4 sm:py-2.5 sm:text-xs rounded-full transition shadow-sm"
+              className="dashboard-lime-contrast glow-border inline-flex items-center gap-1 whitespace-nowrap shrink-0 bg-[#ccff00] hover:bg-[#ccff00] text-[11px] px-2.5 py-1.5 md:text-xs md:px-4 md:py-2.5 text-[#111111] font-bold rounded-full transition shadow-sm"
             >
               <Plus size={15} /> Nuevo plato
             </motion.button>
+            <motion.button
+              type="button"
+              onClick={() => setActiveBubble("perfil")}
+              aria-label="Perfil y QR"
+              title="Perfil y QR"
+              whileTap={{ scale: 0.96 }}
+              className="inline-flex h-8 w-8 md:h-9 md:w-9 shrink-0 items-center justify-center rounded-full bg-[#F3F4F6] text-[#111111] transition hover:bg-neutral-200"
+            >
+              <QrCode size={15} />
+            </motion.button>
             <motion.a
               href="/"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Ver carta"
+              title="Ver carta"
               whileTap={{ scale: 0.96 }}
               transition={{ duration: 0.08 }}
               whileHover={{ scale: 1.04 }}
-              className="glow-border inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 bg-[#111111] hover:bg-neutral-800 text-white font-semibold px-3 py-2 text-[11px] sm:px-4 sm:py-2.5 sm:text-xs rounded-full transition"
+              className="glow-border inline-flex items-center gap-1 whitespace-nowrap shrink-0 bg-[#111111] hover:bg-neutral-800 text-white font-semibold text-[11px] px-2.5 py-1.5 md:text-xs md:px-4 md:py-2.5 rounded-full transition"
             >
-              <ExternalLink size={14} /> Ver carta
+              <ExternalLink size={13} /> <span className="hidden md:inline">Ver carta</span>
             </motion.a>
             <motion.button
               type="button"
@@ -416,21 +430,21 @@ export default function AdminDashboard({
               aria-label={darkMode ? "Activar modo claro" : "Activar modo oscuro"}
               onClick={() => setDarkMode((value) => !value)}
               whileTap={{ scale: 0.92 }}
-              className={`relative inline-flex h-10 w-[68px] items-center rounded-full p-1 transition-colors duration-300 ${darkMode ? "bg-[#ccff00]" : "bg-[#111111]"}`}
+              className={`relative inline-flex h-6 w-11 md:h-8 md:w-14 shrink-0 items-center rounded-full p-1 transition-colors duration-300 ${darkMode ? "bg-[#ccff00]" : "bg-[#111111]"}`}
             >
               <motion.span
                 layout
                 transition={{ type: "spring", stiffness: 420, damping: 28 }}
-                className={`flex h-8 w-8 items-center justify-center rounded-full shadow-sm ${darkMode ? "ml-auto bg-[#111111] text-[#ccff00]" : "bg-white text-[#111111]"}`}
+                className={`flex h-4 w-4 md:h-6 md:w-6 items-center justify-center rounded-full shadow-sm ${darkMode ? "ml-auto bg-[#111111] text-[#ccff00]" : "bg-white text-[#111111]"}`}
               >
                 <AnimatePresence mode="wait" initial={false}>
                   {darkMode ? (
                     <motion.span key="moon" initial={{ rotate: 180, opacity: 0 }} animate={{ rotate: 0, opacity: 1 }} exit={{ rotate: -180, opacity: 0 }} transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}>
-                      <Moon size={16} />
+                      <Moon size={16} className="size-3 md:size-4" />
                     </motion.span>
                   ) : (
                     <motion.span key="sun" initial={{ rotate: 180, opacity: 0 }} animate={{ rotate: 0, opacity: 1 }} exit={{ rotate: -180, opacity: 0 }} transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}>
-                      <Sun size={16} />
+                      <Sun size={16} className="size-3 md:size-4" />
                     </motion.span>
                   )}
                 </AnimatePresence>
@@ -438,7 +452,7 @@ export default function AdminDashboard({
             </motion.button>
             <button
               onClick={onLogout}
-              className="inline-flex items-center gap-1.5 bg-[#F3F4F6] hover:bg-neutral-200 text-[#111111] font-semibold text-xs px-3.5 py-2.5 rounded-full transition"
+              className="inline-flex h-8 w-8 md:h-9 md:w-9 shrink-0 items-center justify-center rounded-full bg-[#F3F4F6] text-[#111111] transition hover:bg-neutral-200"
               title="Salir"
             >
               <LogOut size={14} />
@@ -448,7 +462,7 @@ export default function AdminDashboard({
 
         {/* Navegación móvil (burbujas en fila) */}
         <div className="no-scrollbar flex md:hidden items-center gap-2 overflow-x-auto pb-1">
-          {navBubbles.map((item) => {
+          {navBubbles.filter((item) => item.id !== "perfil").map((item) => {
             const Icon = item.icon;
             const active = activeBubble === item.id;
             return (
@@ -549,7 +563,7 @@ export default function AdminDashboard({
               className="flex flex-col gap-4"
             >
               {/* BENTO GRID DE GRÁFICOS */}
-              <div className="relative">
+              <div className="relative hidden md:block">
                 {!isPro && (
                   <div className="absolute inset-0 z-20 rounded-3xl bg-white/75 backdrop-blur-sm flex flex-col items-center justify-center text-center p-6 border border-white">
                     <div className="w-12 h-12 rounded-full bg-[#111111] text-[#ccff00] flex items-center justify-center mb-3">
