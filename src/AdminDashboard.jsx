@@ -172,7 +172,7 @@ export default function AdminDashboard({
   });
 
   return (
-    <div className="w-full min-h-screen bg-white text-[#111111] font-sans flex p-3 md:p-4 gap-4 relative overflow-x-hidden">
+    <div className="w-full min-h-screen bg-[#F3F4F6] text-[#111111] font-sans flex p-3 md:p-4 gap-4 relative overflow-x-hidden">
       {/* Barra de progreso superior 3px (CSS-only feel) */}
       {loadingStats && (
         <div className="fixed top-0 left-0 right-0 h-[3px] z-50 overflow-hidden bg-transparent">
