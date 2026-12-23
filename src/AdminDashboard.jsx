@@ -23,6 +23,101 @@ import { obtenerEstadisticasMes, registrarEvento } from "./analytics";
 // Colores corporativos Linaje Studio: 50% blanco, 30% verde lima, 20% negro
 const LIME = "#A3E635";
 
+function RankingDetail({ title, subtitle, icon: Icon, rows, itemsById, emptyText, onMarkAvailable }) {
+  const maxTotal = rows[0]?.total || 1;
+
+  return (
+    <motion.section
+      initial={{ opacity: 0, y: 24, scale: 0.96 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      transition={{ type: "spring", stiffness: 260, damping: 22 }}
+      className="rounded-3xl border border-white bg-white p-5 shadow-sm md:p-8"
+    >
+      <header className="mb-6 flex items-center gap-3">
+        <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#A3E635]/30 text-[#111111]">
+          <Icon size={22} />
+        </span>
+        <div>
+          <h1 className="text-xl font-black text-[#111111] md:text-2xl">{title}</h1>
+          <p className="mt-1 text-sm text-neutral-600">{subtitle}</p>
+        </div>
+      </header>
+
+      {rows.length === 0 ? (
+        <p className="rounded-2xl bg-[#F3F4F6] px-4 py-8 text-center text-sm text-neutral-600">
+          {emptyText}
+        </p>
+      ) : (
+        <div className="flex flex-col gap-3">
+          {rows.map((row, index) => {
+            const item = itemsById[row.plato_id];
+            const pct = Math.max(4, Math.round((row.total / maxTotal) * 100));
+            const unavailable = item && !item.available;
+
+            return (
+              <motion.article
+                key={row.plato_id}
+                initial={{ opacity: 0, y: 24, scale: 0.96 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                transition={{ type: "spring", stiffness: 260, damping: 22, delay: index * 0.07 }}
+                className="grid grid-cols-[48px_minmax(0,1fr)_auto] items-center gap-3 rounded-2xl bg-[#F3F4F6] p-3 md:grid-cols-[64px_minmax(0,1fr)_auto] md:gap-4 md:p-4"
+              >
+                {item?.image || item?.img ? (
+                  <img
+                    src={item.image || item.img}
+                    alt={item.name_es || `Plato ${row.plato_id}`}
+                    className="h-12 w-12 rounded-xl object-cover md:h-16 md:w-16"
+                  />
+                ) : (
+                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-white text-[10px] font-bold text-neutral-400 md:h-16 md:w-16">
+                    PLATO
+                  </div>
+                )}
+
+                <div className="min-w-0">
+                  <div className="mb-2 flex items-center justify-between gap-3">
+                    <h2 className="truncate text-sm font-bold text-[#111111] md:text-base">
+                      {item?.name_es || `Plato #${row.plato_id}`}
+                    </h2>
+                    <span className="shrink-0 text-sm font-black tabular-nums text-[#111111]">
+                      {row.total}
+                    </span>
+                  </div>
+                  <div className="h-2 overflow-hidden rounded-full bg-white">
+                    <motion.div
+                      initial={{ width: 0 }}
+                      animate={{ width: `${pct}%` }}
+                      transition={{ duration: 0.7, ease: "easeOut", delay: index * 0.07 }}
+                      className="h-full rounded-full bg-[#A3E635]"
+                    />
+                  </div>
+                </div>
+
+                {onMarkAvailable && item && (
+                  <motion.button
+                    type="button"
+                    whileTap={{ scale: 0.92 }}
+                    whileHover={{ scale: 1.04 }}
+                    disabled={!unavailable}
+                    onClick={() => onMarkAvailable(item)}
+                    className={`rounded-full px-3 py-2 text-[11px] font-bold transition disabled:cursor-default ${
+                      unavailable
+                        ? "bg-[#111111] text-white"
+                        : "bg-[#A3E635]/40 text-[#111111]"
+                    }`}
+                  >
+                    {unavailable ? "Marcar Disponible" : "Disponible hoy"}
+                  </motion.button>
+                )}
+              </motion.article>
+            );
+          })}
+        </div>
+      )}
+    </motion.section>
+  );
+}
+
 export default function AdminDashboard({
   localInfo,
   setLocalInfo,
@@ -201,8 +296,8 @@ export default function AdminDashboard({
                 key={item.id}
                 onClick={() => setActiveBubble(item.id)}
                 title={item.label}
-                whileTap={{ scale: 0.9 }}
-                whileHover={{ scale: 1.06 }}
+                whileTap={{ scale: 0.92 }}
+                whileHover={{ scale: 1.04 }}
                 className={`relative isolate w-11 h-11 overflow-hidden rounded-full flex items-center justify-center transition-colors ${
                   active ? "text-[#111111] shadow-md" : "bg-[#242424] text-white/75 hover:text-white hover:bg-[#333333]"
                 }`}
@@ -267,18 +362,22 @@ export default function AdminDashboard({
                 Cargar menú inicial
               </button>
             )}
-            <button
+            <motion.button
               onClick={onNewItem}
+              whileTap={{ scale: 0.92 }}
+              whileHover={{ scale: 1.04 }}
               className="inline-flex items-center gap-1.5 bg-[#A3E635] hover:bg-[#84CC16] text-[#111111] font-bold text-xs px-4 py-2.5 rounded-full transition shadow-sm"
             >
               <Plus size={15} /> Nuevo plato
-            </button>
-            <a
+            </motion.button>
+            <motion.a
               href="/"
+              whileTap={{ scale: 0.92 }}
+              whileHover={{ scale: 1.04 }}
               className="inline-flex items-center gap-1.5 bg-[#111111] hover:bg-neutral-800 text-white font-semibold text-xs px-4 py-2.5 rounded-full transition"
             >
               <ExternalLink size={14} /> Ver carta
-            </a>
+            </motion.a>
             <button
               onClick={onLogout}
               className="inline-flex items-center gap-1.5 bg-[#F3F4F6] hover:bg-neutral-200 text-[#111111] font-semibold text-xs px-3.5 py-2.5 rounded-full transition"
@@ -290,7 +389,7 @@ export default function AdminDashboard({
         </header>
 
         {/* Navegación móvil (burbujas en fila) */}
-        <div className="flex md:hidden items-center gap-2 overflow-x-auto pb-1">
+        <div className="no-scrollbar flex md:hidden items-center gap-2 overflow-x-auto pb-1">
           {navBubbles.map((item) => {
             const Icon = item.icon;
             const active = activeBubble === item.id;
@@ -298,8 +397,8 @@ export default function AdminDashboard({
               <motion.button
                 key={item.id}
                 onClick={() => setActiveBubble(item.id)}
-                whileTap={{ scale: 0.9 }}
-                whileHover={{ scale: 1.06 }}
+                whileTap={{ scale: 0.92 }}
+                whileHover={{ scale: 1.04 }}
                 className={`relative isolate inline-flex items-center gap-1.5 px-3.5 py-2 overflow-hidden rounded-full text-xs font-semibold shrink-0 transition-colors ${
                   active ? "text-[#111111] shadow-sm" : "bg-[#F3F4F6] text-neutral-600"
                 }`}
@@ -332,7 +431,7 @@ export default function AdminDashboard({
               transition={{ duration: 0.22 }}
               className="grid grid-cols-1 md:grid-cols-2 gap-4"
             >
-              <div className="bg-white/90 backdrop-blur-md rounded-3xl p-6 shadow-sm border border-white flex flex-col gap-4">
+                <div className="bg-white/90 backdrop-blur-md rounded-3xl p-6 shadow-sm border border-white flex flex-col gap-4">
                 <h2 className="text-lg font-extrabold tracking-tight text-[#111111]">
                   Datos del local
                 </h2>
@@ -390,7 +489,7 @@ export default function AdminDashboard({
           )}
 
           {/* VISTA OVERVIEW: BENTO GRID (GRÁFICOS 1, 2, 3, 4) + LISTA RÁPIDA */}
-          {activeBubble !== "perfil" && (
+          {activeBubble === "overview" && (
             <motion.div
               key={activeBubble}
               initial={{ opacity: 0, y: 12 }}
@@ -428,10 +527,15 @@ export default function AdminDashboard({
                 ) : (
                   <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
                     {/* GRÁFICO 1: Actividad mensual (Donut verde lima) */}
-                    <div className="bg-white/90 backdrop-blur-md rounded-3xl p-6 shadow-sm border border-white flex flex-col justify-between min-h-[260px]">
+                    <motion.div
+                      initial={{ opacity: 0, y: 24, scale: 0.96 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      transition={{ type: "spring", stiffness: 260, damping: 22, delay: 0 }}
+                      className="bg-white/90 backdrop-blur-md rounded-3xl p-6 shadow-sm border border-white flex flex-col justify-between min-h-[260px]"
+                    >
                       <div className="flex items-center justify-between">
                         <div>
-                          <p className="text-xs font-semibold text-neutral-400 uppercase tracking-wider">
+                          <p className="text-xs font-semibold text-neutral-600 uppercase tracking-wider">
                             Actividad
                           </p>
                           <h2 className="text-xl font-extrabold tracking-tight text-[#111111]">
@@ -446,20 +550,20 @@ export default function AdminDashboard({
                       <div className="flex items-center justify-between gap-4 mt-4">
                         <div className="flex flex-col gap-2 text-xs">
                           <div className="flex items-center justify-between gap-4">
-                            <span className="text-neutral-500">Favoritos</span>
-                            <span className="font-bold">
+                            <span className="text-neutral-600">Favoritos</span>
+                            <span className="font-bold text-[#111111]">
                               {topLikes.reduce((a, b) => a + b.total, 0)}
                             </span>
                           </div>
                           <div className="flex items-center justify-between gap-4">
-                            <span className="text-neutral-500">Vistas</span>
-                            <span className="font-bold">
+                            <span className="text-neutral-600">Vistas</span>
+                            <span className="font-bold text-[#111111]">
                               {topVistas.reduce((a, b) => a + b.total, 0)}
                             </span>
                           </div>
                           <div className="flex items-center justify-between gap-4">
-                            <span className="text-neutral-500">Agotados</span>
-                            <span className="font-bold">
+                            <span className="text-neutral-600">Agotados</span>
+                            <span className="font-bold text-[#111111]">
                               {topAgotados.reduce((a, b) => a + b.total, 0)}
                             </span>
                           </div>
@@ -467,7 +571,7 @@ export default function AdminDashboard({
 
                         <div className="relative w-32 h-32 shrink-0 flex items-center justify-center">
                           <svg className="w-32 h-32 -rotate-90" viewBox="0 0 130 130">
-                            <circle
+                            <motion.circle
                               cx="65"
                               cy="65"
                               r={radius}
@@ -484,36 +588,42 @@ export default function AdminDashboard({
                               strokeWidth="12"
                               strokeLinecap="round"
                               strokeDasharray={circumference}
-                              strokeDashoffset={strokeDashoffset}
-                              className="transition-all duration-700"
+                              initial={{ strokeDashoffset: circumference }}
+                              animate={{ strokeDashoffset }}
+                              transition={{ duration: 1, ease: "easeOut" }}
                             />
                           </svg>
                           <div className="absolute inset-0 flex flex-col items-center justify-center">
-                            <span className="text-2xl font-black tracking-tight">
+                            <span className="text-2xl font-black tracking-tight text-[#111111]">
                               {totalInteracciones}
                             </span>
-                            <span className="text-[10px] text-neutral-500 font-semibold">
+                            <span className="text-[10px] text-neutral-600 font-semibold">
                               eventos
                             </span>
                           </div>
                         </div>
                       </div>
-                    </div>
+                    </motion.div>
 
                     {/* GRÁFICOS 2 y 3 (CENTRO APILADOS) */}
-                    <div className="flex flex-col gap-4">
+                      <div className="flex flex-col gap-4">
                       {/* GRÁFICO 2: Top Favoritos */}
-                      <div className="bg-white/90 backdrop-blur-md rounded-3xl p-5 shadow-sm border border-white flex-1">
+                      <motion.div
+                        initial={{ opacity: 0, y: 24, scale: 0.96 }}
+                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                        transition={{ type: "spring", stiffness: 260, damping: 22, delay: 0.08 }}
+                        className="bg-white/90 backdrop-blur-md rounded-3xl p-5 shadow-sm border border-white flex-1"
+                      >
                         <div className="flex items-center justify-between mb-3">
                           <h3 className="text-sm font-extrabold text-[#111111] flex items-center gap-1.5">
                             <Heart size={15} className="text-red-500" /> Top Favoritos
                           </h3>
-                          <span className="text-[10px] font-semibold text-neutral-400">
+                          <span className="text-[10px] font-semibold text-neutral-600">
                             Likes
                           </span>
                         </div>
                         {topLikes.length === 0 ? (
-                          <p className="text-xs text-neutral-400">
+                          <p className="text-xs text-neutral-600">
                             Sin registros aún este mes.
                           </p>
                         ) : (
@@ -529,15 +639,17 @@ export default function AdminDashboard({
                               return (
                                 <div key={r.plato_id} className="text-xs">
                                   <div className="flex justify-between mb-0.5">
-                                    <span className="font-semibold truncate pr-2">
+                                    <span className="font-semibold truncate pr-2 text-[#111111]">
                                       {name}
                                     </span>
-                                    <span className="font-bold">{r.total}</span>
+                                    <span className="font-bold text-[#111111]">{r.total}</span>
                                   </div>
                                   <div className="h-1.5 w-full bg-[#F3F4F6] rounded-full overflow-hidden">
-                                    <div
+                                    <motion.div
+                                      initial={{ width: 0 }}
+                                      animate={{ width: `${pct}%` }}
+                                      transition={{ duration: 0.7, ease: "easeOut" }}
                                       className="h-full bg-[#A3E635] rounded-full"
-                                      style={{ width: `${pct}%` }}
                                     />
                                   </div>
                                 </div>
@@ -545,48 +657,71 @@ export default function AdminDashboard({
                             })}
                           </div>
                         )}
-                      </div>
+                      </motion.div>
 
                       {/* GRÁFICO 3: Alertas de Stock (Agotados) */}
-                      <div className="bg-white/90 backdrop-blur-md rounded-3xl p-5 shadow-sm border border-white flex-1">
+                      <motion.div
+                        initial={{ opacity: 0, y: 24, scale: 0.96 }}
+                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                        transition={{ type: "spring", stiffness: 260, damping: 22, delay: 0.16 }}
+                        className="bg-white/90 backdrop-blur-md rounded-3xl p-5 shadow-sm border border-white flex-1"
+                      >
                         <div className="flex items-center justify-between mb-3">
                           <h3 className="text-sm font-extrabold text-[#111111] flex items-center gap-1.5">
                             <AlertTriangle size={15} className="text-amber-500" />{" "}
                             Alertas de Stock
                           </h3>
-                          <span className="text-[10px] font-semibold text-neutral-400">
+                          <span className="text-[10px] font-semibold text-neutral-600">
                             Agotados
                           </span>
                         </div>
                         {topAgotados.length === 0 ? (
-                          <p className="text-xs text-neutral-400">
+                          <p className="text-xs text-neutral-600">
                             Sin platos agotados registrados.
                           </p>
                         ) : (
                           <div className="flex flex-col gap-1.5">
-                            {topAgotados.slice(0, 3).map((r) => (
-                              <div
+                            {topAgotados.slice(0, 3).map((r, index) => {
+                              const pct = Math.max(4, Math.round((r.total / (topAgotados[0]?.total || 1)) * 100));
+                              return <motion.div
                                 key={r.plato_id}
-                                className="flex items-center justify-between text-xs bg-[#F3F4F6] px-3 py-1.5 rounded-xl"
+                                initial={{ opacity: 0, y: 24, scale: 0.96 }}
+                                animate={{ opacity: 1, y: 0, scale: 1 }}
+                                transition={{ type: "spring", stiffness: 260, damping: 22, delay: index * 0.07 }}
+                                className="flex flex-col gap-2 text-xs bg-[#F3F4F6] px-3 py-2 rounded-xl"
                               >
-                                <span className="font-semibold truncate pr-2">
-                                  {itemsById[r.plato_id]?.name_es ||
-                                    `Plato #${r.plato_id}`}
-                                </span>
-                                <span className="font-bold bg-[#111111] text-[#A3E635] px-2 py-0.5 rounded-full text-[10px]">
-                                  {r.total}x
-                                </span>
-                              </div>
-                            ))}
+                                <div className="flex items-center justify-between gap-2">
+                                  <span className="font-semibold truncate pr-2 text-[#111111]">
+                                    {itemsById[r.plato_id]?.name_es || `Plato #${r.plato_id}`}
+                                  </span>
+                                  <span className="font-bold bg-[#111111] text-[#A3E635] px-2 py-0.5 rounded-full text-[10px]">
+                                    {r.total}x
+                                  </span>
+                                </div>
+                                <div className="h-1.5 w-full overflow-hidden rounded-full bg-white">
+                                  <motion.div
+                                    initial={{ width: 0 }}
+                                    animate={{ width: `${pct}%` }}
+                                    transition={{ duration: 0.7, ease: "easeOut", delay: index * 0.07 }}
+                                    className="h-full rounded-full bg-[#A3E635]"
+                                  />
+                                </div>
+                              </motion.div>;
+                            })}
                           </div>
                         )}
-                      </div>
+                      </motion.div>
                     </div>
 
                     {/* GRÁFICO 4: Horarios Pico y Más Vistos */}
-                    <div className="bg-white/90 backdrop-blur-md rounded-3xl p-6 shadow-sm border border-white flex flex-col justify-between min-h-[260px]">
+                    <motion.div
+                      initial={{ opacity: 0, y: 24, scale: 0.96 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      transition={{ type: "spring", stiffness: 260, damping: 22, delay: 0.24 }}
+                      className="bg-white/90 backdrop-blur-md rounded-3xl p-6 shadow-sm border border-white flex flex-col justify-between min-h-[260px]"
+                    >
                       <div>
-                        <p className="text-xs font-semibold text-neutral-400 uppercase tracking-wider">
+                        <p className="text-xs font-semibold text-neutral-600 uppercase tracking-wider">
                           Tráfico
                         </p>
                         <h2 className="text-xl font-extrabold tracking-tight text-[#111111]">
@@ -596,7 +731,7 @@ export default function AdminDashboard({
 
                       <div className="grid grid-cols-2 gap-3 my-4">
                         <div className="bg-[#111111] text-white rounded-2xl p-4">
-                          <span className="text-[10px] text-white/60 uppercase font-semibold">
+                          <span className="text-[10px] text-white/80 uppercase font-semibold">
                             Día pico
                           </span>
                           <p className="text-lg font-black text-[#A3E635] mt-1">
@@ -604,7 +739,7 @@ export default function AdminDashboard({
                           </p>
                         </div>
                         <div className="bg-[#A3E635] text-[#111111] rounded-2xl p-4">
-                          <span className="text-[10px] text-black/60 uppercase font-semibold">
+                          <span className="text-[10px] text-black/75 uppercase font-semibold">
                             Hora pico
                           </span>
                           <p className="text-lg font-black mt-1">{horaPico}</p>
@@ -612,11 +747,11 @@ export default function AdminDashboard({
                       </div>
 
                       <div>
-                        <p className="text-[11px] font-bold text-neutral-500 mb-2 flex items-center gap-1">
+                        <p className="text-[11px] font-bold text-neutral-600 mb-2 flex items-center gap-1">
                           <Eye size={13} /> Más vistos
                         </p>
                         {topVistas.length === 0 ? (
-                          <p className="text-xs text-neutral-400">
+                          <p className="text-xs text-neutral-600">
                             Sin vistas registradas aún.
                           </p>
                         ) : (
@@ -634,7 +769,7 @@ export default function AdminDashboard({
                           </div>
                         )}
                       </div>
-                    </div>
+                    </motion.div>
                   </div>
                 )}
               </div>
@@ -646,11 +781,13 @@ export default function AdminDashboard({
                     <h2 className="text-base font-extrabold tracking-tight text-[#111111]">
                       Edición rápida ({filteredItems.length})
                     </h2>
-                    <div className="flex items-center gap-1.5 overflow-x-auto">
+                    <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto">
                       {categories.map((cat) => (
-                        <button
+                        <motion.button
                           key={cat}
                           onClick={() => setSelectedCat(cat)}
+                          whileTap={{ scale: 0.92 }}
+                          whileHover={{ scale: 1.04 }}
                           className={`text-[11px] font-semibold px-3 py-1 rounded-full transition shrink-0 ${
                             selectedCat === cat
                               ? "bg-[#111111] text-white"
@@ -658,13 +795,13 @@ export default function AdminDashboard({
                           }`}
                         >
                           {cat}
-                        </button>
+                        </motion.button>
                       ))}
                     </div>
                   </div>
                 </div>
 
-                <div className="flex flex-col divide-y divide-neutral-100 max-h-[380px] overflow-y-auto pr-1">
+                <div className="no-scrollbar flex flex-col divide-y divide-neutral-100 max-h-[380px] overflow-y-auto pr-1">
                   {filteredItems.map((item) => (
                     <div
                       key={item.id}
@@ -692,8 +829,10 @@ export default function AdminDashboard({
                       </div>
 
                       <div className="flex items-center gap-2 shrink-0">
-                        <button
+                        <motion.button
                           onClick={() => toggleAvailable(item)}
+                          whileTap={{ scale: 0.92 }}
+                          whileHover={{ scale: 1.04 }}
                           className={`text-[11px] font-bold px-3 py-1.5 rounded-full transition ${
                             item.available
                               ? "bg-[#A3E635]/30 text-[#111111]"
@@ -701,7 +840,7 @@ export default function AdminDashboard({
                           }`}
                         >
                           {item.available ? "Disponible" : "Agotado"}
-                        </button>
+                        </motion.button>
                         <button
                           onClick={() => onEditItem?.(item)}
                           className="w-8 h-8 rounded-full bg-[#F3F4F6] hover:bg-neutral-200 flex items-center justify-center text-neutral-700"
@@ -722,6 +861,121 @@ export default function AdminDashboard({
                 </div>
               </section>
             </motion.div>
+          )}
+
+          {activeBubble === "likes" && (
+            <div className="flex flex-col gap-4">
+              <motion.div
+                initial={{ opacity: 0, y: 24, scale: 0.96 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                transition={{ type: "spring", stiffness: 260, damping: 22 }}
+                className="rounded-3xl bg-[#111111] p-5 text-white shadow-sm md:p-7"
+              >
+                <p className="text-sm font-semibold text-neutral-300">Favoritos · últimos 30 días</p>
+                <p className="mt-1 text-4xl font-black tabular-nums text-[#A3E635]">
+                  {topLikes.reduce((sum, row) => sum + row.total, 0)}
+                </p>
+                <p className="mt-1 text-xs text-neutral-300">Likes registrados en el ranking</p>
+              </motion.div>
+              <RankingDetail
+                title="Favoritos (❤️ Likes)"
+                subtitle="Ranking de platos con más likes del último mes"
+                icon={Heart}
+                rows={topLikes}
+                itemsById={itemsById}
+                emptyText="Aún no hay likes registrados en este período."
+              />
+            </div>
+          )}
+
+          {activeBubble === "vistas" && (
+            <div className="flex flex-col gap-4">
+              <motion.div
+                initial={{ opacity: 0, y: 24, scale: 0.96 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                transition={{ type: "spring", stiffness: 260, damping: 22 }}
+                className="rounded-3xl bg-[#111111] p-5 text-white shadow-sm md:p-7"
+              >
+                <p className="text-sm font-semibold text-neutral-300">Vistas · últimos 30 días</p>
+                <p className="mt-1 text-4xl font-black tabular-nums text-[#A3E635]">
+                  {topVistas.reduce((sum, row) => sum + row.total, 0)}
+                </p>
+                <p className="mt-1 text-xs text-neutral-300">Vistas registradas en el ranking</p>
+              </motion.div>
+              <RankingDetail
+                title="Platos más vistos (👁️)"
+                subtitle="Ranking de platos abiertos con mayor frecuencia"
+                icon={Eye}
+                rows={topVistas}
+                itemsById={itemsById}
+                emptyText="Aún no hay vistas registradas en este período."
+              />
+            </div>
+          )}
+
+          {activeBubble === "agotados" && (
+            <div className="flex flex-col gap-4">
+              <motion.div
+                initial={{ opacity: 0, y: 24, scale: 0.96 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                transition={{ type: "spring", stiffness: 260, damping: 22 }}
+                className="rounded-3xl bg-[#111111] p-5 text-white shadow-sm md:p-7"
+              >
+                <p className="text-sm font-semibold text-neutral-300">Alertas de stock · últimos 30 días</p>
+                <p className="mt-1 text-4xl font-black tabular-nums text-[#A3E635]">
+                  {topAgotados.reduce((sum, row) => sum + row.total, 0)}
+                </p>
+                <p className="mt-1 text-xs text-neutral-300">Veces que se agotaron platos en el ranking</p>
+              </motion.div>
+              <RankingDetail
+                title="Alertas de Stock (⚠️)"
+                subtitle="Frecuencia de agotados y disponibilidad actual"
+                icon={AlertTriangle}
+                rows={topAgotados}
+                itemsById={itemsById}
+                emptyText="Aún no hay platos agotados registrados en este período."
+                onMarkAvailable={(item) => toggleAvailable(item)}
+              />
+            </div>
+          )}
+
+          {activeBubble === "horarios" && (
+            <motion.section
+              initial={{ opacity: 0, y: 24, scale: 0.96 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              transition={{ type: "spring", stiffness: 260, damping: 22 }}
+              className="rounded-3xl border border-white bg-white p-5 shadow-sm md:p-8"
+            >
+              <p className="text-xs font-bold uppercase tracking-widest text-neutral-600">Tráfico</p>
+              <h1 className="mt-1 text-2xl font-black text-[#111111] md:text-3xl">
+                Hora y Día Pico
+              </h1>
+              <p className="mt-2 text-sm text-neutral-600">Actividad registrada durante los últimos 30 días</p>
+              <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
+                {[
+                  { label: "Día pico", value: diaPico, icon: Clock },
+                  { label: "Hora pico", value: horaPico, icon: Clock },
+                  { label: "Total de interacciones", value: totalInteracciones, icon: Eye },
+                ].map((kpi, index) => {
+                  const Icon = kpi.icon;
+                  return (
+                    <motion.div
+                      key={kpi.label}
+                      initial={{ opacity: 0, y: 24, scale: 0.96 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      transition={{ type: "spring", stiffness: 260, damping: 22, delay: index * 0.08 }}
+                      className="rounded-3xl bg-[#F3F4F6] p-5 md:p-7"
+                    >
+                      <Icon className="mb-5 text-[#111111]" size={22} />
+                      <p className="text-sm font-semibold text-neutral-600">{kpi.label}</p>
+                      <p className="mt-2 text-3xl font-black tabular-nums text-[#111111] md:text-4xl">
+                        {kpi.value}
+                      </p>
+                    </motion.div>
+                  );
+                })}
+              </div>
+            </motion.section>
           )}
         </AnimatePresence>
       </main>
