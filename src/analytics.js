@@ -4,19 +4,54 @@ import { supabase } from './supabaseClient'; // <-- Asegúrate de que este nombr
  * 1. Registra cualquier evento en silencio (vista, like, agotado)
  */
 export async function registrarEvento(localSlug, platoId, tipo) {
-  if (!localSlug || !platoId || !tipo) return;
+  try {
+    if (localStorage.getItem('es_admin_linaje') === 'true') return;
+  } catch {
+    // Si localStorage está bloqueado, se mantiene el registro normal de eventos.
+  }
+
+  if (!localSlug || !tipo || (platoId == null && tipo !== 'sesion')) return;
 
   try {
     await supabase.from('eventos_menu').insert([
       {
         local_slug: localSlug,
-        plato_id: platoId,
+        plato_id: platoId ?? null,
         tipo: tipo, // 'vista' | 'like' | 'agotado'
       },
     ]);
   } catch (error) {
     // Lo manejamos en silencio para nunca trabar la experiencia del cliente
     console.warn('No se pudo registrar el evento:', error);
+  }
+}
+
+/** Registra una sesión por local como máximo una vez cada diez minutos. */
+export async function registrarSesion(localSlug) {
+  if (!localSlug) return false;
+
+  const clave = `mytoli_last_session_${localSlug}`;
+  const ventanaSesion = 10 * 60 * 1000;
+
+  try {
+    if (localStorage.getItem('es_admin_linaje') === 'true') return false;
+
+    const ahora = Date.now();
+    const ultimaSesion = Number(localStorage.getItem(clave));
+    const vencida = !Number.isFinite(ultimaSesion)
+      || ultimaSesion <= 0
+      || ultimaSesion > ahora
+      || ahora - ultimaSesion >= ventanaSesion;
+
+    if (!vencida) return false;
+
+    // Guardar primero evita duplicados si el efecto se ejecuta dos veces.
+    localStorage.setItem(clave, String(ahora));
+    await registrarEvento(localSlug, null, 'sesion');
+    return true;
+  } catch (error) {
+    console.warn('No se pudo registrar la sesión:', error);
+    return false;
   }
 }
 

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useRef } from "react";
+import React, { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   Heart,
@@ -21,6 +21,7 @@ import { supabase } from "./supabaseClient";
 import AdminDashboard from "./AdminDashboard";
 import {
   registrarEvento,
+  registrarSesion,
   yaDioLikeHoy,
   marcarLikeLocal,
   obtenerResumenLikes,
@@ -1010,6 +1011,10 @@ function ClientView({ localInfo, items, mesa }) {
   useEffect(() => () => clearTimeout(likeToastTimeout.current), []);
 
   useEffect(() => {
+    registrarSesion(LOCAL_SLUG);
+  }, []);
+
+  useEffect(() => {
     if (!localSlug) return;
 
     obtenerResumenLikes(localSlug).then(({ conteo, top3Ids: resumenTop3 }) => {
@@ -1755,9 +1760,22 @@ function AdminView({ localInfo, setLocalInfo, items, refresh }) {
   const [authError, setAuthError] = useState("");
   const [authLoading, setAuthLoading] = useState(true);
 
+  const setAdminAnalyticsFlag = useCallback((isAdmin) => {
+    try {
+      if (isAdmin) {
+        localStorage.setItem("es_admin_linaje", "true");
+      } else {
+        localStorage.removeItem("es_admin_linaje");
+      }
+    } catch {
+      // Si el almacenamiento está bloqueado, la sesión sigue funcionando normalmente.
+    }
+  }, []);
+
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
       setSession(session);
+      setAdminAnalyticsFlag(Boolean(session));
       setAuthLoading(false);
     });
 
@@ -1765,19 +1783,22 @@ function AdminView({ localInfo, setLocalInfo, items, refresh }) {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, session) => {
       setSession(session);
+      setAdminAnalyticsFlag(Boolean(session));
     });
 
     return () => subscription.unsubscribe();
-  }, []);
+  }, [setAdminAnalyticsFlag]);
 
   const handleLogin = async (e) => {
     e.preventDefault();
     setAuthError("");
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
     if (error) setAuthError("Correo o contraseña incorrectos.");
+    else if (data.session) setAdminAnalyticsFlag(true);
   };
 
   const handleLogout = async () => {
+    setAdminAnalyticsFlag(false);
     await supabase.auth.signOut();
   };
 
