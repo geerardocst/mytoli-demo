@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence, MotionConfig } from "framer-motion";
 import {
   User,
   Heart,
@@ -30,7 +30,7 @@ function AnimatedNumber({ value, className = "", delay = 0 }) {
     <motion.span
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ type: "spring", stiffness: 260, damping: 22, delay }}
+      transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1], delay }}
       className={className}
     >
       {value}
@@ -45,8 +45,8 @@ function RankingDetail({ title, subtitle, icon: Icon, rows, itemsById, emptyText
     <motion.section
       initial={{ opacity: 0, y: 24, scale: 0.96 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
-      transition={{ type: "spring", stiffness: 260, damping: 22 }}
-      className={`dashboard-surface rounded-3xl border border-white bg-white p-5 shadow-sm md:p-8 ${darkMode ? "dashboard-dark" : ""}`}
+      transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
+      className={`dashboard-surface rounded-3xl border bg-white p-5 shadow-sm md:p-8 ${darkMode ? "dashboard-dark" : "border-neutral-200/80"}`}
     >
       <header className="mb-6 flex items-center gap-3">
         <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#ccff00]/30 text-[#111111]">
@@ -74,7 +74,7 @@ function RankingDetail({ title, subtitle, icon: Icon, rows, itemsById, emptyText
                 key={row.plato_id}
                 initial={{ opacity: 0, y: 24, scale: 0.96 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
-                transition={{ type: "spring", stiffness: 260, damping: 22, delay: index * 0.07 }}
+                transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1], delay: index * 0.06 }}
                 className="dashboard-muted grid grid-cols-[48px_minmax(0,1fr)_auto] items-center gap-3 rounded-2xl bg-[#F3F4F6] p-3 md:grid-cols-[64px_minmax(0,1fr)_auto] md:gap-4 md:p-4"
               >
                 {item?.image || item?.img ? (
@@ -94,7 +94,7 @@ function RankingDetail({ title, subtitle, icon: Icon, rows, itemsById, emptyText
                     <h2 className="dashboard-text truncate text-sm font-bold text-[#111111] md:text-base">
                       {item?.name_es || `Plato #${row.plato_id}`}
                     </h2>
-                    <motion.span key={`${row.plato_id}-${row.total}`} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ type: "spring", stiffness: 260, damping: 22, delay: index * 0.07 }} className="dashboard-text shrink-0 text-sm font-black tabular-nums text-[#111111]">
+                    <motion.span key={`${row.plato_id}-${row.total}`} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1], delay: index * 0.06 }} className="dashboard-text shrink-0 text-sm font-black tabular-nums text-[#111111]">
                       {row.total}
                     </motion.span>
                   </div>
@@ -102,7 +102,7 @@ function RankingDetail({ title, subtitle, icon: Icon, rows, itemsById, emptyText
                     <motion.div
                       initial={{ width: 0 }}
                       animate={{ width: `${pct}%` }}
-                      transition={{ duration: 0.7, ease: "easeOut", delay: index * 0.07 }}
+                      transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1], delay: index * 0.06 }}
                       className="h-full rounded-full bg-[#ccff00]"
                     />
                   </div>
@@ -297,7 +297,8 @@ export default function AdminDashboard({
   });
 
   return (
-    <div className={`dashboard-root w-full min-h-screen font-sans flex p-3 md:p-4 gap-4 relative overflow-x-hidden ${darkMode ? "dashboard-dark bg-[#0A0A0A] text-white" : "bg-[#F3F4F6] text-[#111111]"}`}>
+    <MotionConfig reducedMotion="user">
+    <div className={`dashboard-root w-full min-h-screen font-sans flex p-3 md:p-4 gap-4 relative overflow-x-hidden ${darkMode ? "dashboard-dark bg-[#09090B] text-white" : "bg-[#EBECEE] text-[#111111]"}`}>
       {/* Barra de progreso superior 3px (CSS-only feel) */}
       {loadingStats && (
         <div className="fixed top-0 left-0 right-0 h-[3px] z-50 overflow-hidden bg-transparent">
@@ -354,7 +355,7 @@ export default function AdminDashboard({
       {/* CONTENIDO PRINCIPAL */}
       <main className="flex-1 w-full min-w-0 flex flex-col gap-4">
         {/* HEADER SUPERIOR */}
-        <header className={`dashboard-surface flex flex-wrap items-center justify-between gap-3 rounded-3xl border px-4 py-3 shadow-sm backdrop-blur-md ${darkMode ? "bg-[#141414] border-neutral-800" : "bg-white/80 border-white"}`}>
+        <header className={`dashboard-surface flex flex-wrap items-center justify-between gap-3 rounded-3xl border px-4 py-3 shadow-sm backdrop-blur-md ${darkMode ? "bg-[#141416] border-neutral-800" : "bg-white border-neutral-200/80"}`}>
           <div className="flex items-center gap-3 flex-1 min-w-[220px]">
             <div className="relative flex-1 max-w-sm">
               <Search
@@ -379,7 +380,7 @@ export default function AdminDashboard({
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 w-full sm:w-auto">
             {items.length === 0 && onSeedMenu && (
               <motion.button
                 onClick={onSeedMenu}
@@ -392,17 +393,19 @@ export default function AdminDashboard({
             )}
             <motion.button
               onClick={onNewItem}
-              whileTap={{ scale: 0.92 }}
+              whileTap={{ scale: 0.96 }}
+              transition={{ duration: 0.08 }}
               whileHover={{ scale: 1.04 }}
-              className="dashboard-lime-contrast glow-border inline-flex items-center gap-1.5 bg-[#ccff00] hover:bg-[#ccff00] text-[#111111] font-bold text-xs px-4 py-2.5 rounded-full transition shadow-sm"
+              className="dashboard-lime-contrast glow-border inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 bg-[#ccff00] hover:bg-[#ccff00] text-[#111111] font-bold px-3 py-2 text-[11px] sm:px-4 sm:py-2.5 sm:text-xs rounded-full transition shadow-sm"
             >
               <Plus size={15} /> Nuevo plato
             </motion.button>
             <motion.a
               href="/"
-              whileTap={{ scale: 0.92 }}
+              whileTap={{ scale: 0.96 }}
+              transition={{ duration: 0.08 }}
               whileHover={{ scale: 1.04 }}
-              className="glow-border inline-flex items-center gap-1.5 bg-[#111111] hover:bg-neutral-800 text-white font-semibold text-xs px-4 py-2.5 rounded-full transition"
+              className="glow-border inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 bg-[#111111] hover:bg-neutral-800 text-white font-semibold px-3 py-2 text-[11px] sm:px-4 sm:py-2.5 sm:text-xs rounded-full transition"
             >
               <ExternalLink size={14} /> Ver carta
             </motion.a>
@@ -413,14 +416,24 @@ export default function AdminDashboard({
               aria-label={darkMode ? "Activar modo claro" : "Activar modo oscuro"}
               onClick={() => setDarkMode((value) => !value)}
               whileTap={{ scale: 0.92 }}
-              className={`relative inline-flex h-10 w-[68px] items-center rounded-full p-1 transition-colors ${darkMode ? "bg-[#ccff00]" : "bg-[#111111]"}`}
+              className={`relative inline-flex h-10 w-[68px] items-center rounded-full p-1 transition-colors duration-300 ${darkMode ? "bg-[#ccff00]" : "bg-[#111111]"}`}
             >
               <motion.span
                 layout
-                transition={{ type: "spring", stiffness: 500, damping: 30 }}
+                transition={{ type: "spring", stiffness: 420, damping: 28 }}
                 className={`flex h-8 w-8 items-center justify-center rounded-full shadow-sm ${darkMode ? "ml-auto bg-[#111111] text-[#ccff00]" : "bg-white text-[#111111]"}`}
               >
-                {darkMode ? <Moon size={16} /> : <Sun size={16} />}
+                <AnimatePresence mode="wait" initial={false}>
+                  {darkMode ? (
+                    <motion.span key="moon" initial={{ rotate: 180, opacity: 0 }} animate={{ rotate: 0, opacity: 1 }} exit={{ rotate: -180, opacity: 0 }} transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}>
+                      <Moon size={16} />
+                    </motion.span>
+                  ) : (
+                    <motion.span key="sun" initial={{ rotate: 180, opacity: 0 }} animate={{ rotate: 0, opacity: 1 }} exit={{ rotate: -180, opacity: 0 }} transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}>
+                      <Sun size={16} />
+                    </motion.span>
+                  )}
+                </AnimatePresence>
               </motion.span>
             </motion.button>
             <button
@@ -445,7 +458,7 @@ export default function AdminDashboard({
                 whileTap={{ scale: 0.9 }}
                 whileHover={{ scale: 1.04 }}
                 className={`liquid-nav-button group relative isolate inline-flex items-center gap-1.5 px-3.5 py-2 overflow-hidden rounded-full text-xs font-semibold shrink-0 transition-colors ${
-                  active ? "text-[#111111] shadow-sm" : "bg-[#F3F4F6] text-neutral-600"
+                  active ? "text-[#111111] shadow-sm" : "bg-white border border-neutral-200 text-neutral-700"
                 }`}
               >
                 <span className={`absolute inset-0 rounded-full bg-[#ccff00] transition-transform duration-300 ease-out ${active ? "translate-y-0" : "translate-y-full group-hover:translate-y-0"}`} />
@@ -462,13 +475,13 @@ export default function AdminDashboard({
           {activeBubble === "perfil" && (
             <motion.section
               key="perfil"
-              initial={{ opacity: 0, y: 12 }}
+              initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.22 }}
+              transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
               className="grid grid-cols-1 md:grid-cols-2 gap-4"
             >
-                <div className="bg-white/90 backdrop-blur-md rounded-3xl p-6 shadow-sm border border-white flex flex-col gap-4">
+                <div className={`dashboard-surface rounded-3xl p-6 shadow-sm flex flex-col gap-4 ${darkMode ? "bg-[#141416] border-neutral-800" : "bg-white border-neutral-200/80"}`}>
                 <h2 className="text-lg font-extrabold tracking-tight text-[#111111]">
                   Datos del local
                 </h2>
@@ -506,7 +519,7 @@ export default function AdminDashboard({
                 </label>
               </div>
 
-              <div className="bg-white/90 backdrop-blur-md rounded-3xl p-6 shadow-sm border border-white flex flex-col items-center justify-center gap-4 text-center">
+              <div className={`dashboard-surface rounded-3xl p-6 shadow-sm flex flex-col items-center justify-center gap-4 text-center ${darkMode ? "bg-[#141416] border-neutral-800" : "bg-white border-neutral-200/80"}`}>
                 <div className="inline-flex items-center gap-2 font-extrabold text-lg">
                   <QrCode size={20} /> QR Eterno
                 </div>
@@ -529,10 +542,10 @@ export default function AdminDashboard({
           {activeBubble === "overview" && (
             <motion.div
               key={activeBubble}
-              initial={{ opacity: 0, y: 12 }}
+              initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.22 }}
+              transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
               className="flex flex-col gap-4"
             >
               {/* BENTO GRID DE GRÁFICOS */}
@@ -567,8 +580,8 @@ export default function AdminDashboard({
                     <motion.div
                       initial={{ opacity: 0, y: 24, scale: 0.96 }}
                       animate={{ opacity: 1, y: 0, scale: 1 }}
-                      transition={{ type: "spring", stiffness: 260, damping: 22, delay: 0 }}
-                      className="bg-white/90 backdrop-blur-md rounded-3xl p-6 shadow-sm border border-white flex flex-col justify-between min-h-[260px]"
+                      transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1], delay: 0 }}
+                      className={`dashboard-surface rounded-3xl p-6 shadow-sm flex flex-col justify-between min-h-[260px] ${darkMode ? "bg-[#141416] border-neutral-800" : "bg-white border-neutral-200/80"}`}
                     >
                       <div className="flex items-center justify-between">
                         <div>
@@ -621,7 +634,7 @@ export default function AdminDashboard({
                               strokeDasharray={circumference}
                               initial={{ strokeDashoffset: circumference }}
                               animate={{ strokeDashoffset }}
-                              transition={{ duration: 1, ease: "easeOut" }}
+                              transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
                             />
                           </svg>
                           <div className="absolute inset-0 flex flex-col items-center justify-center">
@@ -640,8 +653,8 @@ export default function AdminDashboard({
                       <motion.div
                         initial={{ opacity: 0, y: 24, scale: 0.96 }}
                         animate={{ opacity: 1, y: 0, scale: 1 }}
-                        transition={{ type: "spring", stiffness: 260, damping: 22, delay: 0.08 }}
-                        className="bg-white/90 backdrop-blur-md rounded-3xl p-5 shadow-sm border border-white flex-1"
+                        transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1], delay: 0.06 }}
+                        className={`dashboard-surface rounded-3xl p-5 shadow-sm flex-1 ${darkMode ? "bg-[#141416] border-neutral-800" : "bg-white border-neutral-200/80"}`}
                       >
                         <div className="flex items-center justify-between mb-3">
                           <h3 className="text-sm font-extrabold text-[#111111] flex items-center gap-1.5">
@@ -677,7 +690,7 @@ export default function AdminDashboard({
                                     <motion.div
                                       initial={{ width: 0 }}
                                       animate={{ width: `${pct}%` }}
-                                      transition={{ duration: 0.7, ease: "easeOut" }}
+                                      transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
                                       className="h-full bg-[#ccff00] rounded-full"
                                     />
                                   </div>
@@ -692,8 +705,8 @@ export default function AdminDashboard({
                       <motion.div
                         initial={{ opacity: 0, y: 24, scale: 0.96 }}
                         animate={{ opacity: 1, y: 0, scale: 1 }}
-                        transition={{ type: "spring", stiffness: 260, damping: 22, delay: 0.16 }}
-                        className="bg-white/90 backdrop-blur-md rounded-3xl p-5 shadow-sm border border-white flex-1"
+                        transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1], delay: 0.12 }}
+                        className={`dashboard-surface rounded-3xl p-5 shadow-sm flex-1 ${darkMode ? "bg-[#141416] border-neutral-800" : "bg-white border-neutral-200/80"}`}
                       >
                         <div className="flex items-center justify-between mb-3">
                           <h3 className="text-sm font-extrabold text-[#111111] flex items-center gap-1.5">
@@ -716,7 +729,7 @@ export default function AdminDashboard({
                                 key={r.plato_id}
                                 initial={{ opacity: 0, y: 24, scale: 0.96 }}
                                 animate={{ opacity: 1, y: 0, scale: 1 }}
-                                transition={{ type: "spring", stiffness: 260, damping: 22, delay: index * 0.07 }}
+                                transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1], delay: index * 0.06 }}
                                 className="flex flex-col gap-2 text-xs bg-[#F3F4F6] px-3 py-2 rounded-xl"
                               >
                                 <div className="flex items-center justify-between gap-2">
@@ -731,7 +744,7 @@ export default function AdminDashboard({
                                   <motion.div
                                     initial={{ width: 0 }}
                                     animate={{ width: `${pct}%` }}
-                                    transition={{ duration: 0.7, ease: "easeOut", delay: index * 0.07 }}
+                                    transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1], delay: index * 0.06 }}
                                     className="h-full rounded-full bg-[#ccff00]"
                                   />
                                 </div>
@@ -746,8 +759,8 @@ export default function AdminDashboard({
                     <motion.div
                       initial={{ opacity: 0, y: 24, scale: 0.96 }}
                       animate={{ opacity: 1, y: 0, scale: 1 }}
-                      transition={{ type: "spring", stiffness: 260, damping: 22, delay: 0.24 }}
-                      className="bg-white/90 backdrop-blur-md rounded-3xl p-6 shadow-sm border border-white flex flex-col justify-between min-h-[260px]"
+                      transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1], delay: 0.18 }}
+                      className={`dashboard-surface rounded-3xl p-6 shadow-sm flex flex-col justify-between min-h-[260px] ${darkMode ? "bg-[#141416] border-neutral-800" : "bg-white border-neutral-200/80"}`}
                     >
                       <div>
                         <p className="text-xs font-semibold text-neutral-600 uppercase tracking-wider">
@@ -804,7 +817,7 @@ export default function AdminDashboard({
               </div>
 
               {/* EDICIÓN RÁPIDA DE PLATOS (Estilo Recent Timesheets) */}
-              <section className={`dashboard-surface rounded-3xl border p-5 shadow-sm ${darkMode ? "bg-[#141414] border-neutral-800" : "bg-white/90 border-white"}`}>
+              <section className={`dashboard-surface rounded-3xl border p-5 shadow-sm ${darkMode ? "bg-[#141416] border-neutral-800" : "bg-white border-neutral-200/80"}`}>
                 <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
                   <div className="flex flex-wrap items-center gap-3">
                     <h2 className="text-base font-extrabold tracking-tight text-[#111111]">
@@ -831,8 +844,8 @@ export default function AdminDashboard({
                 </div>
 
                 <div className="no-scrollbar flex max-h-[380px] flex-col divide-y divide-neutral-100 overflow-y-auto pr-1">
-                  {filteredItems.map((item) => (
-                    <div key={item.id} className="flex items-center justify-between gap-3 rounded-2xl px-2 py-2.5 transition hover:bg-[#F9FAFB]">
+                  {filteredItems.map((item, index) => (
+                    <motion.div key={item.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1], delay: index * 0.06 }} className="flex items-center justify-between gap-3 rounded-2xl px-2 py-2.5 transition hover:bg-[#F9FAFB]">
                       <div className="flex min-w-0 items-center gap-3">
                         {item.image || item.img ? (
                           <img src={item.image || item.img} alt={item.name_es} className="h-10 w-10 shrink-0 rounded-full bg-neutral-100 object-cover" />
@@ -865,7 +878,7 @@ export default function AdminDashboard({
                           <Trash2 size={14} />
                         </button>
                       </div>
-                    </div>
+                    </motion.div>
                   ))}
                 </div>
               </section>
@@ -873,11 +886,11 @@ export default function AdminDashboard({
           )}
 
           {activeBubble === "likes" && (
-            <div className="flex flex-col gap-4">
+            <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }} className="flex flex-col gap-4">
               <motion.div
                 initial={{ opacity: 0, y: 24, scale: 0.96 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
-                transition={{ type: "spring", stiffness: 260, damping: 22 }}
+                transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
                 className="rounded-3xl bg-[#111111] p-5 text-white shadow-sm md:p-7"
               >
                 <p className="text-sm font-semibold text-neutral-300">Favoritos · últimos 30 días</p>
@@ -893,15 +906,15 @@ export default function AdminDashboard({
                 emptyText="Aún no hay likes registrados en este período."
                 darkMode={darkMode}
               />
-            </div>
+            </motion.div>
           )}
 
           {activeBubble === "vistas" && (
-            <div className="flex flex-col gap-4">
+            <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }} className="flex flex-col gap-4">
               <motion.div
                 initial={{ opacity: 0, y: 24, scale: 0.96 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
-                transition={{ type: "spring", stiffness: 260, damping: 22 }}
+                transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
                 className="rounded-3xl bg-[#111111] p-5 text-white shadow-sm md:p-7"
               >
                 <p className="text-sm font-semibold text-neutral-300">Vistas · últimos 30 días</p>
@@ -917,15 +930,15 @@ export default function AdminDashboard({
                 emptyText="Aún no hay vistas registradas en este período."
                 darkMode={darkMode}
               />
-            </div>
+            </motion.div>
           )}
 
           {activeBubble === "agotados" && (
-            <div className="flex flex-col gap-4">
+            <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }} className="flex flex-col gap-4">
               <motion.div
                 initial={{ opacity: 0, y: 24, scale: 0.96 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
-                transition={{ type: "spring", stiffness: 260, damping: 22 }}
+                transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
                 className="rounded-3xl bg-[#111111] p-5 text-white shadow-sm md:p-7"
               >
                 <p className="text-sm font-semibold text-neutral-300">Alertas de stock · últimos 30 días</p>
@@ -942,15 +955,15 @@ export default function AdminDashboard({
                 onMarkAvailable={(item) => toggleAvailable(item)}
                 darkMode={darkMode}
               />
-            </div>
+            </motion.div>
           )}
 
           {activeBubble === "horarios" && (
             <motion.section
               initial={{ opacity: 0, y: 24, scale: 0.96 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
-              transition={{ type: "spring", stiffness: 260, damping: 22 }}
-              className="rounded-3xl border border-white bg-white p-5 shadow-sm md:p-8"
+              transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
+              className={`dashboard-surface rounded-3xl border p-5 shadow-sm md:p-8 ${darkMode ? "bg-[#141416] border-neutral-800" : "bg-white border-neutral-200/80"}`}
             >
               <p className="text-xs font-bold uppercase tracking-widest text-neutral-600">Tráfico</p>
               <h1 className="mt-1 text-2xl font-black text-[#111111] md:text-3xl">
@@ -969,8 +982,8 @@ export default function AdminDashboard({
                       key={kpi.label}
                       initial={{ opacity: 0, y: 24, scale: 0.96 }}
                       animate={{ opacity: 1, y: 0, scale: 1 }}
-                      transition={{ type: "spring", stiffness: 260, damping: 22, delay: index * 0.08 }}
-                      className="rounded-3xl bg-[#F3F4F6] p-5 md:p-7"
+                      transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1], delay: index * 0.06 }}
+                      className={`dashboard-surface rounded-3xl p-5 md:p-7 ${darkMode ? "bg-[#141416] border-neutral-800" : "bg-white border-neutral-200/80"}`}
                     >
                       <Icon className="mb-5 text-[#111111]" size={22} />
                       <p className="text-sm font-semibold text-neutral-600">{kpi.label}</p>
@@ -984,5 +997,6 @@ export default function AdminDashboard({
         </AnimatePresence>
       </main>
     </div>
+    </MotionConfig>
   );
 }

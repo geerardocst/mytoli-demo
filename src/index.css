@@ -128,8 +128,17 @@ code {
   box-shadow: 0 0 18px rgba(204, 255, 0, 0.55);
 }
 
+.dashboard-root:not(.dashboard-dark) .dashboard-surface {
+  border: 1px solid rgba(229, 231, 235, 0.8);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+}
+
+.dashboard-root:not(.dashboard-dark) .dashboard-muted {
+  border: 1px solid rgba(229, 231, 235, 0.8);
+}
+
 .dashboard-dark .dashboard-surface {
-  background-color: #141414 !important;
+  background-color: #141416 !important;
   border-color: #262626 !important;
   color: #fff !important;
 }
@@ -157,7 +166,7 @@ code {
 .dashboard-dark [class~="bg-white"],
 .dashboard-dark [class~="bg-white/80"],
 .dashboard-dark [class~="bg-white/90"] {
-  background-color: #141414 !important;
+  background-color: #141416 !important;
 }
 
 .dashboard-dark [class~="bg-[#F3F4F6]"],
