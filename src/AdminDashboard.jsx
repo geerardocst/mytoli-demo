@@ -172,7 +172,7 @@ export default function AdminDashboard({
   });
 
   return (
-    <div className="min-h-screen bg-[#F3F4F6] text-[#111111] font-sans flex p-3 md:p-5 gap-4 relative overflow-x-hidden">
+    <div className="w-full min-h-screen bg-white text-[#111111] font-sans flex p-3 md:p-4 gap-4 relative overflow-x-hidden">
       {/* Barra de progreso superior 3px (CSS-only feel) */}
       {loadingStats && (
         <div className="fixed top-0 left-0 right-0 h-[3px] z-50 overflow-hidden bg-transparent">
@@ -197,18 +197,27 @@ export default function AdminDashboard({
             const Icon = item.icon;
             const active = activeBubble === item.id;
             return (
-              <button
+              <motion.button
                 key={item.id}
                 onClick={() => setActiveBubble(item.id)}
                 title={item.label}
-                className={`w-11 h-11 rounded-full flex items-center justify-center transition-all ${
-                  active
-                    ? "bg-white text-[#111111] shadow-md scale-105"
-                    : "bg-[#242424] text-white/75 hover:text-white hover:bg-[#333333]"
+                whileTap={{ scale: 0.9 }}
+                whileHover={{ scale: 1.06 }}
+                className={`relative isolate w-11 h-11 overflow-hidden rounded-full flex items-center justify-center transition-colors ${
+                  active ? "text-[#111111] shadow-md" : "bg-[#242424] text-white/75 hover:text-white hover:bg-[#333333]"
                 }`}
               >
-                <Icon size={19} strokeWidth={2.2} />
-              </button>
+                {active && (
+                  <motion.span
+                    layoutId="activeBubbleBg"
+                    initial={{ opacity: 0, scale: 0.72 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    transition={{ type: "spring", stiffness: 420, damping: 30 }}
+                    className="absolute inset-0 rounded-full bg-white"
+                  />
+                )}
+                <Icon className="relative z-10" size={19} strokeWidth={2.2} />
+              </motion.button>
             );
           })}
         </div>
@@ -222,7 +231,7 @@ export default function AdminDashboard({
       </aside>
 
       {/* CONTENIDO PRINCIPAL */}
-      <main className="flex-1 max-w-[1400px] mx-auto w-full flex flex-col gap-4">
+      <main className="flex-1 w-full min-w-0 flex flex-col gap-4">
         {/* HEADER SUPERIOR */}
         <header className="flex flex-wrap items-center justify-between gap-3 bg-white/80 backdrop-blur-md border border-white rounded-3xl px-4 py-3 shadow-sm">
           <div className="flex items-center gap-3 flex-1 min-w-[220px]">
@@ -286,17 +295,27 @@ export default function AdminDashboard({
             const Icon = item.icon;
             const active = activeBubble === item.id;
             return (
-              <button
+              <motion.button
                 key={item.id}
                 onClick={() => setActiveBubble(item.id)}
-                className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold shrink-0 transition ${
-                  active
-                    ? "bg-[#111111] text-white"
-                    : "bg-white text-neutral-600"
+                whileTap={{ scale: 0.9 }}
+                whileHover={{ scale: 1.06 }}
+                className={`relative isolate inline-flex items-center gap-1.5 px-3.5 py-2 overflow-hidden rounded-full text-xs font-semibold shrink-0 transition-colors ${
+                  active ? "text-[#111111] shadow-sm" : "bg-[#F3F4F6] text-neutral-600"
                 }`}
               >
-                <Icon size={14} /> {item.label}
-              </button>
+                {active && (
+                  <motion.span
+                    layoutId="activeBubbleBg"
+                    initial={{ opacity: 0, scale: 0.72 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    transition={{ type: "spring", stiffness: 420, damping: 30 }}
+                    className="absolute inset-0 rounded-full bg-white"
+                  />
+                )}
+                <Icon className="relative z-10" size={14} />
+                <span className="relative z-10">{item.label}</span>
+              </motion.button>
             );
           })}
         </div>
@@ -314,7 +333,7 @@ export default function AdminDashboard({
               className="grid grid-cols-1 md:grid-cols-2 gap-4"
             >
               <div className="bg-white/90 backdrop-blur-md rounded-3xl p-6 shadow-sm border border-white flex flex-col gap-4">
-                <h2 className="text-lg font-extrabold tracking-tight">
+                <h2 className="text-lg font-extrabold tracking-tight text-[#111111]">
                   Datos del local
                 </h2>
                 <label className="text-xs font-semibold text-neutral-500">
@@ -387,7 +406,7 @@ export default function AdminDashboard({
                     <div className="w-12 h-12 rounded-full bg-[#111111] text-[#A3E635] flex items-center justify-center mb-3">
                       <Lock size={20} />
                     </div>
-                    <h3 className="text-lg font-extrabold">
+                    <h3 className="text-lg font-extrabold text-[#111111]">
                       Estadísticas Inteligentes · Plan Pro
                     </h3>
                     <p className="text-xs text-neutral-600 max-w-md mt-1">
@@ -415,7 +434,7 @@ export default function AdminDashboard({
                           <p className="text-xs font-semibold text-neutral-400 uppercase tracking-wider">
                             Actividad
                           </p>
-                          <h2 className="text-xl font-extrabold tracking-tight">
+                          <h2 className="text-xl font-extrabold tracking-tight text-[#111111]">
                             Últimos 30 días
                           </h2>
                         </div>
@@ -486,7 +505,7 @@ export default function AdminDashboard({
                       {/* GRÁFICO 2: Top Favoritos */}
                       <div className="bg-white/90 backdrop-blur-md rounded-3xl p-5 shadow-sm border border-white flex-1">
                         <div className="flex items-center justify-between mb-3">
-                          <h3 className="text-sm font-extrabold flex items-center gap-1.5">
+                          <h3 className="text-sm font-extrabold text-[#111111] flex items-center gap-1.5">
                             <Heart size={15} className="text-red-500" /> Top Favoritos
                           </h3>
                           <span className="text-[10px] font-semibold text-neutral-400">
@@ -531,7 +550,7 @@ export default function AdminDashboard({
                       {/* GRÁFICO 3: Alertas de Stock (Agotados) */}
                       <div className="bg-white/90 backdrop-blur-md rounded-3xl p-5 shadow-sm border border-white flex-1">
                         <div className="flex items-center justify-between mb-3">
-                          <h3 className="text-sm font-extrabold flex items-center gap-1.5">
+                          <h3 className="text-sm font-extrabold text-[#111111] flex items-center gap-1.5">
                             <AlertTriangle size={15} className="text-amber-500" />{" "}
                             Alertas de Stock
                           </h3>
@@ -570,7 +589,7 @@ export default function AdminDashboard({
                         <p className="text-xs font-semibold text-neutral-400 uppercase tracking-wider">
                           Tráfico
                         </p>
-                        <h2 className="text-xl font-extrabold tracking-tight">
+                        <h2 className="text-xl font-extrabold tracking-tight text-[#111111]">
                           Hora y Día Pico
                         </h2>
                       </div>
@@ -624,7 +643,7 @@ export default function AdminDashboard({
               <section className="bg-white/90 backdrop-blur-md rounded-3xl p-5 shadow-sm border border-white">
                 <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
                   <div className="flex items-center gap-3 flex-wrap">
-                    <h2 className="text-base font-extrabold tracking-tight">
+                    <h2 className="text-base font-extrabold tracking-tight text-[#111111]">
                       Edición rápida ({filteredItems.length})
                     </h2>
                     <div className="flex items-center gap-1.5 overflow-x-auto">
