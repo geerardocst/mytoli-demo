@@ -834,20 +834,20 @@ export default function AdminDashboard({
               </div>
 
               {/* EDICIÓN RÁPIDA DE PLATOS (Estilo Recent Timesheets) */}
-              <section className={`dashboard-surface rounded-3xl border p-5 shadow-sm ${darkMode ? "bg-[#141416] border-neutral-800" : "bg-white border-neutral-200/80"}`}>
+              <section className={`dashboard-surface min-w-0 overflow-hidden rounded-3xl border p-5 shadow-sm ${darkMode ? "bg-[#141416] border-neutral-800" : "bg-white border-neutral-200/80"}`}>
                 <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
                   <div className="flex flex-wrap items-center gap-3">
                     <h2 className="text-base font-extrabold tracking-tight text-[#111111]">
                       Edición rápida ({filteredItems.length})
                     </h2>
-                    <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto">
+                    <div className="flex items-center gap-2 overflow-x-auto no-scrollbar w-full max-w-full min-w-0">
                       {categories.map((cat) => (
                         <motion.button
                           key={cat}
                           onClick={() => setSelectedCat(cat)}
                           whileTap={{ scale: 0.92 }}
                           whileHover={{ scale: 1.04 }}
-                          className={`shrink-0 rounded-full px-3 py-1 text-[11px] font-semibold transition ${
+                          className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1 text-[11px] font-semibold transition ${
                             selectedCat === cat
                               ? "bg-[#111111] text-white"
                               : "bg-[#F3F4F6] text-neutral-600 hover:bg-neutral-200"
