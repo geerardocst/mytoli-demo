@@ -311,9 +311,13 @@ export default function AdminDashboard({
         <button
           onClick={() => setActiveBubble("overview")}
           title="Linaje Studio"
-          className="w-12 h-12 rounded-full bg-[#ccff00] flex items-center justify-center shadow-md hover:scale-105 transition-transform"
+          className="w-12 h-12 rounded-full bg-[#ccff00] flex items-center justify-center overflow-hidden shadow-md hover:scale-105 transition-transform"
         >
-          <span className="font-black text-black text-lg tracking-tighter">L</span>
+          <img
+            src="/logo-linaje.svg"
+            alt="Linaje Studio"
+            className="h-9 w-9 rounded-xl object-contain"
+          />
         </button>
 
         {/* Píldora negra con las 5+ burbujas */}

@@ -873,6 +873,14 @@ export default function App() {
   const isAdminRoute =
     pathname.startsWith("/admin") || searchParams.get("modo") === "admin";
   const mesa = searchParams.get("mesa");
+  let splashDarkMode = false;
+  if (isAdminRoute && typeof window !== "undefined") {
+    try {
+      splashDarkMode = localStorage.getItem("linaje-admin-dark-mode") === "true";
+    } catch {
+      splashDarkMode = false;
+    }
+  }
 
   const [localInfo, setLocalInfo] = useState(INITIAL_LOCAL);
   const [items, setItems] = useState([]);
@@ -924,48 +932,34 @@ export default function App() {
 
   if (loading) {
     return (
-      <div className="fixed inset-0 z-[100] flex min-h-screen flex-col items-center justify-center bg-[#F3F4F6] px-6 text-[#111111]">
+      <div className={`fixed inset-0 z-[100] flex min-h-screen flex-col items-center justify-center px-6 ${splashDarkMode ? "bg-[#0A0A0A] text-white" : "bg-[#F3F4F6] text-[#111111]"}`}>
         <motion.div
-          className="relative mb-5 flex h-20 w-20 items-center justify-center overflow-hidden rounded-full bg-white shadow-sm"
+          className="relative mb-5 flex h-24 w-24 items-center justify-center overflow-hidden rounded-[28px] bg-[#ccff00] shadow-sm"
           aria-label="Linaje Studio"
-          animate={{ boxShadow: ["0 4px 14px rgba(17,17,17,0.06)", "0 8px 26px rgba(163,230,53,0.22)", "0 4px 14px rgba(17,17,17,0.06)"] }}
+          animate={{ boxShadow: ["0 4px 14px rgba(17,17,17,0.06)", "0 8px 26px rgba(204,255,0,0.22)", "0 4px 14px rgba(17,17,17,0.06)"] }}
           transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
         >
-          <svg
-            viewBox="0 0 80 80"
-            className="absolute inset-0 z-20 h-full w-full -rotate-90"
-            aria-hidden="true"
-          >
-            <motion.circle
-              cx="40"
-              cy="40"
-              r="37"
-              fill="none"
-              stroke="#A3E635"
-              strokeWidth="3"
-              strokeLinecap="round"
-              strokeDasharray="233"
-              initial={{ strokeDashoffset: 233 }}
-              animate={{ strokeDashoffset: [233, 0, 0, 233] }}
-              transition={{ duration: 2.2, repeat: Infinity, ease: "easeInOut" }}
-            />
-          </svg>
           <motion.span
-            className="absolute inset-y-0 left-0 w-1/2 origin-left bg-[#A3E635]/30"
-            initial={{ scaleX: 0 }}
-            animate={{ scaleX: [0, 1, 1, 0] }}
-            transition={{ duration: 2.2, repeat: Infinity, ease: "easeInOut" }}
+            className="absolute inset-x-0 bottom-0 z-10 h-full bg-[#ccff00]"
+            initial={{ clipPath: "inset(100% 0 0 0)" }}
+            animate={{ clipPath: ["inset(100% 0 0 0)", "inset(0% 0 0 0)"] }}
+            transition={{ duration: 0.9, ease: "easeOut" }}
           />
-          <span className="relative z-10 text-4xl font-black tracking-tighter text-[#111111]">
-            L
-          </span>
+          <motion.img
+            src="/logo-linaje.svg"
+            alt="Linaje Studio"
+            initial={{ opacity: 0, scale: 0.78, clipPath: "inset(100% 0 0 0)" }}
+            animate={{ opacity: 1, scale: 1, clipPath: "inset(0% 0 0 0)" }}
+            transition={{ duration: 0.85, ease: "easeOut" }}
+            className="relative z-20 h-[76px] w-[76px] object-contain"
+          />
         </motion.div>
-        <p className="text-sm font-semibold tracking-wide text-[#374151]">
+        <p className={`text-sm font-semibold tracking-wide ${splashDarkMode ? "text-neutral-300" : "text-[#374151]"}`}>
           Cargando Linaje Studio...
         </p>
-        <div className="mt-5 h-[3px] w-40 overflow-hidden rounded-full bg-[#111111]/10">
+        <div className={`mt-5 h-[3px] w-40 overflow-hidden rounded-full ${splashDarkMode ? "bg-white/15" : "bg-[#111111]/10"}`}>
           <motion.div
-            className="h-full w-2/5 rounded-full bg-[#A3E635]"
+            className="h-full w-2/5 rounded-full bg-[#ccff00]"
             animate={{ x: ["-100%", "250%"] }}
             transition={{ duration: 1.15, repeat: Infinity, ease: "easeInOut" }}
           />
