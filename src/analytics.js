@@ -74,9 +74,13 @@ export async function obtenerEstadisticasMes(localSlug) {
     topLikes: [],
     topVistas: [],
     topAgotados: [],
+    totalLikes: 0,
+    totalVistas: 0,
+    totalAgotados: 0,
     totalInteracciones: 0,
     diaPico: "—",
     horaPico: "—",
+    porDiaSemana: ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"].map((dia) => ({ dia, total: 0 })),
   };
 
   if (!localSlug) return resumenVacio;
@@ -106,11 +110,14 @@ export async function obtenerEstadisticasMes(localSlug) {
   };
   const conteosDia = new Map();
   const conteosHora = new Map();
+  const diasSemana = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
+  const conteosSemana = new Map(diasSemana.map((dia) => [dia, 0]));
 
   const diaFormatter = new Intl.DateTimeFormat("es-CL", {
     weekday: "long",
     timeZone: "America/Santiago",
   });
+  const diasSemanaLower = diasSemana.map((dia) => dia.toLocaleLowerCase("es-CL"));
   const horaFormatter = new Intl.DateTimeFormat("es-CL", {
     hour: "2-digit",
     hourCycle: "h23",
@@ -133,27 +140,37 @@ export async function obtenerEstadisticasMes(localSlug) {
     const hora = horaFormatter.format(fechaEvento);
     conteosDia.set(dia, (conteosDia.get(dia) || 0) + 1);
     conteosHora.set(hora, (conteosHora.get(hora) || 0) + 1);
+    const nombreDiaSemana = dia.toLocaleLowerCase("es-CL");
+    const indiceDiaSemana = diasSemanaLower.indexOf(nombreDiaSemana);
+    if (indiceDiaSemana >= 0) {
+      const nombreDiaSemanaCapitalizado = diasSemana[indiceDiaSemana];
+      conteosSemana.set(nombreDiaSemanaCapitalizado, conteosSemana.get(nombreDiaSemanaCapitalizado) + 1);
+    }
   });
 
   const obtenerTop = (conteo) =>
     Array.from(conteo, ([plato_id, total]) => ({ plato_id, total }))
-      .sort((a, b) => b.total - a.total)
-      .slice(0, 5);
+      .sort((a, b) => b.total - a.total);
 
   const obtenerPico = (conteo) =>
     Array.from(conteo).sort((a, b) => b[1] - a[1])[0]?.[0];
 
   const diaPico = obtenerPico(conteosDia);
   const horaPico = obtenerPico(conteosHora);
+  const porDiaSemana = diasSemana.map((dia) => ({ dia, total: conteosSemana.get(dia) }));
+  const diaPicoSemana = porDiaSemana.reduce((pico, dia) => dia.total > pico.total ? dia : pico, porDiaSemana[0]);
 
   return {
     topLikes: obtenerTop(conteos.like),
     topVistas: obtenerTop(conteos.vista),
     topAgotados: obtenerTop(conteos.agotado),
+    totalLikes: Array.from(conteos.like.values()).reduce((total, cantidad) => total + cantidad, 0),
+    totalVistas: Array.from(conteos.vista.values()).reduce((total, cantidad) => total + cantidad, 0),
+    totalAgotados: Array.from(conteos.agotado.values()).reduce((total, cantidad) => total + cantidad, 0),
     totalInteracciones: data.length,
-    diaPico: diaPico
-      ? `${diaPico.charAt(0).toLocaleUpperCase("es-CL")}${diaPico.slice(1)}`
-      : "—",
+    diaPico: diaPico ? `${diaPico.charAt(0).toLocaleUpperCase("es-CL")}${diaPico.slice(1)}` : "—",
+    diaPicoSemana: diaPicoSemana.total > 0 ? diaPicoSemana.dia : "—",
     horaPico: horaPico ? `${horaPico}:00 hrs` : "—",
+    porDiaSemana,
   };
 }

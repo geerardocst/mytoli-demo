@@ -38,98 +38,78 @@ function AnimatedNumber({ value, className = "", delay = 0 }) {
   );
 }
 
-function RankingDetail({ title, subtitle, icon: Icon, rows, itemsById, emptyText, onMarkAvailable, darkMode }) {
+function DetailKpi({ label, value, detail, darkMode }) {
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
+      className={`dashboard-surface min-w-0 rounded-2xl border p-4 shadow-sm md:p-5 ${darkMode ? "bg-[#141416] border-neutral-800" : "bg-white border-neutral-200/80"}`}
+    >
+      <p className={`whitespace-nowrap text-[11px] font-bold uppercase tracking-wide ${darkMode ? "text-neutral-300" : "text-neutral-600"}`}>{label}</p>
+      <p className={`mt-2 truncate text-xl font-black ${darkMode ? "text-white" : "text-[#111111]"}`}>{value}</p>
+      {detail && <p className={`mt-1 truncate text-xs ${darkMode ? "text-neutral-400" : "text-neutral-500"}`}>{detail}</p>}
+    </motion.div>
+  );
+}
+
+function RecommendationCard({ children, darkMode }) {
+  return (
+    <motion.aside
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1], delay: 0.12 }}
+      className={`rounded-2xl border border-l-4 border-l-[#ccff00] p-4 shadow-sm ${darkMode ? "bg-[#141416] border-y-neutral-800 border-r-neutral-800" : "bg-white border-y-neutral-200/80 border-r-neutral-200/80"}`}
+    >
+      <p className={`mb-1 text-[11px] font-black uppercase tracking-wider ${darkMode ? "text-[#ccff00]" : "text-[#111111]"}`}>Acción recomendada</p>
+      <p className={`text-sm leading-relaxed ${darkMode ? "text-neutral-200" : "text-neutral-700"}`}>{children}</p>
+    </motion.aside>
+  );
+}
+
+function DishRanking({ rows, itemsById, darkMode, kind, likesById = {} }) {
   const maxTotal = rows[0]?.total || 1;
 
+  if (!rows.length) {
+    return <p className={`rounded-2xl px-4 py-8 text-center text-sm ${darkMode ? "bg-[#1f1f1f] text-neutral-300" : "bg-[#F3F4F6] text-neutral-600"}`}>Todavía no hay datos para este período.</p>;
+  }
+
   return (
-    <motion.section
-      initial={{ opacity: 0, y: 24, scale: 0.96 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
-      className={`dashboard-surface rounded-3xl border bg-white p-5 shadow-sm md:p-8 ${darkMode ? "dashboard-dark" : "border-neutral-200/80"}`}
-    >
-      <header className="mb-6 flex items-center gap-3">
-        <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#ccff00]/30 text-[#111111]">
-          <Icon size={22} />
-        </span>
-        <div>
-          <h1 className="dashboard-text text-xl font-black text-[#111111] md:text-2xl">{title}</h1>
-          <p className="dashboard-subtitle mt-1 text-sm text-neutral-600">{subtitle}</p>
-        </div>
-      </header>
+    <div className="no-scrollbar flex max-h-[560px] flex-col gap-2 overflow-y-auto pr-1">
+      {rows.map((row, index) => {
+        const item = itemsById[row.plato_id];
+        const pct = Math.max(3, (row.total / maxTotal) * 100);
+        const likes = likesById[row.plato_id] || 0;
+        const needsReview = kind === "vistas" && row.total >= 5 && (likes === 0 || likes / row.total < 0.02);
 
-      {rows.length === 0 ? (
-        <p className="dashboard-muted rounded-2xl bg-[#F3F4F6] px-4 py-8 text-center text-sm text-neutral-600">
-          {emptyText}
-        </p>
-      ) : (
-        <div className="flex flex-col gap-3">
-          {rows.map((row, index) => {
-            const item = itemsById[row.plato_id];
-            const pct = Math.max(4, Math.round((row.total / maxTotal) * 100));
-            const unavailable = item && !item.available;
-
-            return (
-              <motion.article
-                key={row.plato_id}
-                initial={{ opacity: 0, y: 24, scale: 0.96 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1], delay: index * 0.06 }}
-                className="dashboard-muted grid grid-cols-[48px_minmax(0,1fr)_auto] items-center gap-3 rounded-2xl bg-[#F3F4F6] p-3 md:grid-cols-[64px_minmax(0,1fr)_auto] md:gap-4 md:p-4"
-              >
-                {item?.image || item?.img ? (
-                  <img
-                    src={item.image || item.img}
-                    alt={item.name_es || `Plato ${row.plato_id}`}
-                    className="h-12 w-12 rounded-xl object-cover md:h-16 md:w-16"
-                  />
-                ) : (
-                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-white text-[10px] font-bold text-neutral-400 md:h-16 md:w-16">
-                    PLATO
-                  </div>
-                )}
-
-                <div className="min-w-0">
-                  <div className="mb-2 flex items-center justify-between gap-3">
-                    <h2 className="dashboard-text truncate text-sm font-bold text-[#111111] md:text-base">
-                      {item?.name_es || `Plato #${row.plato_id}`}
-                    </h2>
-                    <motion.span key={`${row.plato_id}-${row.total}`} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1], delay: index * 0.06 }} className="dashboard-text shrink-0 text-sm font-black tabular-nums text-[#111111]">
-                      {row.total}
-                    </motion.span>
-                  </div>
-                  <div className="dashboard-progress-track h-2 overflow-hidden rounded-full bg-white">
-                    <motion.div
-                      initial={{ width: 0 }}
-                      animate={{ width: `${pct}%` }}
-                      transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1], delay: index * 0.06 }}
-                      className="h-full rounded-full bg-[#ccff00]"
-                    />
-                  </div>
-                </div>
-
-                {onMarkAvailable && item && (
-                  <motion.button
-                    type="button"
-                    whileTap={{ scale: 0.9 }}
-                    whileHover={{ scale: 1.04 }}
-                    disabled={!unavailable}
-                    onClick={() => onMarkAvailable(item)}
-                    className={`rounded-full px-3 py-2 text-[11px] font-bold transition disabled:cursor-default ${
-                      unavailable
-                        ? "bg-[#111111] text-white"
-                        : "bg-[#ccff00]/40 text-[#111111]"
-                    }`}
-                  >
-                    {unavailable ? "Marcar Disponible" : "Disponible hoy"}
-                  </motion.button>
-                )}
-              </motion.article>
-            );
-          })}
-        </div>
-      )}
-    </motion.section>
+        return (
+          <motion.article
+            key={row.plato_id}
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1], delay: index * 0.06 }}
+            className={`grid grid-cols-[44px_minmax(0,1fr)_auto] items-center gap-3 rounded-2xl border p-3 md:grid-cols-[52px_minmax(0,1fr)_auto] ${darkMode ? "bg-[#1b1b1e] border-neutral-800" : "bg-[#F8F9FA] border-neutral-200/80"}`}
+          >
+            {item?.image || item?.img ? (
+              <img src={item.image || item.img} alt={item.name_es || `Plato ${row.plato_id}`} className="h-11 w-11 rounded-full object-cover md:h-[52px] md:w-[52px]" />
+            ) : (
+              <div className={`flex h-11 w-11 items-center justify-center rounded-full text-[9px] font-bold md:h-[52px] md:w-[52px] ${darkMode ? "bg-[#29292d] text-neutral-400" : "bg-neutral-200 text-neutral-500"}`}>PLATO</div>
+            )}
+            <div className="min-w-0">
+              <div className="flex min-w-0 items-center gap-2">
+                <p className={`truncate text-sm font-bold ${darkMode ? "text-white" : "text-[#111111]"}`}>{item?.name_es || `Plato #${row.plato_id}`}</p>
+                {needsReview && <span className="shrink-0 whitespace-nowrap rounded-full bg-[#ccff00]/25 px-2 py-0.5 text-[9px] font-bold text-[#111111]">Revisar foto/precio</span>}
+              </div>
+              {kind === "likes" && <p className={`mt-0.5 truncate text-[11px] ${darkMode ? "text-neutral-400" : "text-neutral-500"}`}>{item?.cat || "Sin categoría"}</p>}
+              <div className={`mt-2 h-1.5 overflow-hidden rounded-full ${darkMode ? "bg-neutral-800" : "bg-neutral-200"}`}>
+                <motion.div initial={{ width: 0 }} animate={{ width: `${pct}%` }} transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1], delay: index * 0.06 }} className="h-full rounded-full bg-[#ccff00]" />
+              </div>
+            </div>
+            <span className={`whitespace-nowrap text-sm font-black tabular-nums ${darkMode ? "text-white" : "text-[#111111]"}`}>{row.total} <span className={`text-[10px] font-semibold ${darkMode ? "text-neutral-400" : "text-neutral-500"}`}>{kind === "likes" ? "likes" : "vistas"}</span></span>
+          </motion.article>
+        );
+      })}
+    </div>
   );
 }
 
@@ -150,6 +130,7 @@ export default function AdminDashboard({
   const [stats, setStats] = useState(null);
   const [loadingStats, setLoadingStats] = useState(true);
   const [now, setNow] = useState(() => new Date());
+  const [availabilityOverrides, setAvailabilityOverrides] = useState({});
   const [darkMode, setDarkMode] = useState(() => {
     try {
       return localStorage.getItem("linaje-admin-dark-mode") === "true";
@@ -195,10 +176,10 @@ export default function AdminDashboard({
   const itemsById = useMemo(() => {
     const map = {};
     (items || []).forEach((it) => {
-      map[it.id] = it;
+      map[it.id] = { ...it, available: availabilityOverrides[it.id] ?? it.available };
     });
     return map;
-  }, [items]);
+  }, [items, availabilityOverrides]);
 
   // Categorías únicas
   const categories = useMemo(() => {
@@ -220,11 +201,20 @@ export default function AdminDashboard({
   }, [items, search, selectedCat]);
 
   const toggleAvailable = async (item) => {
-    await supabase
+    const currentAvailability = availabilityOverrides[item.id] ?? item.available;
+    const nextAvailability = !currentAvailability;
+    setAvailabilityOverrides((current) => ({ ...current, [item.id]: nextAvailability }));
+
+    const { error } = await supabase
       .from("platos")
-      .update({ available: !item.available })
+      .update({ available: nextAvailability })
       .eq("id", item.id);
-    if (item.available) {
+
+    if (error) {
+      setAvailabilityOverrides((current) => ({ ...current, [item.id]: currentAvailability }));
+      return;
+    }
+    if (currentAvailability) {
       await registrarEvento(localInfo?.slug || localSlug, item.id, "agotado");
     }
     refresh();
@@ -266,6 +256,19 @@ export default function AdminDashboard({
   const topAgotados = stats?.topAgotados || [];
   const diaPico = stats?.diaPico || "—";
   const horaPico = stats?.horaPico || "—";
+  const porDiaSemana = stats?.porDiaSemana || ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"].map((dia) => ({ dia, total: 0 }));
+  const totalLikes = stats?.totalLikes ?? topLikes.reduce((total, row) => total + row.total, 0);
+  const totalVistas = stats?.totalVistas ?? topVistas.reduce((total, row) => total + row.total, 0);
+  const likesById = Object.fromEntries(topLikes.map((row) => [row.plato_id, row.total]));
+  const platosAgotados = Object.values(itemsById).filter((item) => item.available === false);
+  const platoTopLikes = topLikes[0];
+  const promedioVistas = items?.length ? (totalVistas / items.length).toFixed(1) : "0";
+  const diaPicoSemana = stats?.diaPicoSemana || (porDiaSemana.some((dia) => dia.total > 0)
+    ? porDiaSemana.reduce((pico, dia) => dia.total > pico.total ? dia : pico).dia
+    : "—");
+  const diaValle = porDiaSemana.length && porDiaSemana.some((dia) => dia.total > 0)
+    ? porDiaSemana.reduce((valle, dia) => dia.total < valle.total ? dia : valle).dia
+    : "—";
 
   // Porcentaje visual para el donut verde lima
   const donutPct = Math.min(100, Math.max(8, totalInteracciones > 0 ? Math.min(100, Math.round((totalInteracciones / 200) * 100)) : 12));
@@ -901,111 +904,143 @@ export default function AdminDashboard({
 
           {activeBubble === "likes" && (
             <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }} className="flex flex-col gap-4">
-              <motion.div
-                initial={{ opacity: 0, y: 24, scale: 0.96 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
-                className="rounded-3xl bg-[#111111] p-5 text-white shadow-sm md:p-7"
-              >
-                <p className="text-sm font-semibold text-neutral-300">Favoritos · últimos 30 días</p>
-                <AnimatedNumber className="mt-1 text-4xl font-black tabular-nums text-[#ccff00]" value={topLikes.reduce((sum, row) => sum + row.total, 0)} />
-                <p className="mt-1 text-xs text-neutral-300">Likes registrados en el ranking</p>
-              </motion.div>
-              <RankingDetail
-                title="Favoritos (❤️ Likes)"
-                subtitle="Ranking de platos con más likes del último mes"
-                icon={Heart}
-                rows={topLikes}
-                itemsById={itemsById}
-                emptyText="Aún no hay likes registrados en este período."
-                darkMode={darkMode}
-              />
+              <div className="grid grid-cols-2 gap-3">
+                <DetailKpi label="Total Likes (30 días)" value={totalLikes.toLocaleString("es-CL")} detail="Interacciones de clientes" darkMode={darkMode} />
+                <DetailKpi label="Plato #1 del mes" value={platoTopLikes ? (itemsById[platoTopLikes.plato_id]?.name_es || `Plato #${platoTopLikes.plato_id}`) : "Sin datos"} detail={platoTopLikes ? `${platoTopLikes.total} likes` : "Aún no hay favoritos"} darkMode={darkMode} />
+              </div>
+              <section className={`dashboard-surface rounded-3xl border p-4 shadow-sm md:p-6 ${darkMode ? "bg-[#141416] border-neutral-800" : "bg-white border-neutral-200/80"}`}>
+                <header className="mb-4">
+                  <h1 className={`whitespace-nowrap text-lg font-black md:text-xl ${darkMode ? "text-white" : "text-[#111111]"}`}>Favoritos del mes</h1>
+                  <p className={`mt-1 text-xs ${darkMode ? "text-neutral-400" : "text-neutral-500"}`}>Ranking completo de platos con likes · últimos 30 días</p>
+                </header>
+                <DishRanking rows={topLikes} itemsById={itemsById} darkMode={darkMode} kind="likes" />
+              </section>
+              <RecommendationCard darkMode={darkMode}>Destaca tu Top 3 al inicio de la carta o úsalos en promociones de redes sociales</RecommendationCard>
             </motion.div>
           )}
 
           {activeBubble === "vistas" && (
             <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }} className="flex flex-col gap-4">
-              <motion.div
-                initial={{ opacity: 0, y: 24, scale: 0.96 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
-                className="rounded-3xl bg-[#111111] p-5 text-white shadow-sm md:p-7"
-              >
-                <p className="text-sm font-semibold text-neutral-300">Vistas · últimos 30 días</p>
-                <AnimatedNumber className="mt-1 text-4xl font-black tabular-nums text-[#ccff00]" value={topVistas.reduce((sum, row) => sum + row.total, 0)} />
-                <p className="mt-1 text-xs text-neutral-300">Vistas registradas en el ranking</p>
-              </motion.div>
-              <RankingDetail
-                title="Platos más vistos (👁️)"
-                subtitle="Ranking de platos abiertos con mayor frecuencia"
-                icon={Eye}
-                rows={topVistas}
-                itemsById={itemsById}
-                emptyText="Aún no hay vistas registradas en este período."
-                darkMode={darkMode}
-              />
+              <div className="grid grid-cols-2 gap-3">
+                <DetailKpi label="Total Vistas (30 días)" value={totalVistas.toLocaleString("es-CL")} detail="Aperturas de platos" darkMode={darkMode} />
+                <DetailKpi label="Promedio por plato" value={promedioVistas} detail={`${items?.length || 0} platos en la carta`} darkMode={darkMode} />
+              </div>
+              <section className={`dashboard-surface rounded-3xl border p-4 shadow-sm md:p-6 ${darkMode ? "bg-[#141416] border-neutral-800" : "bg-white border-neutral-200/80"}`}>
+                <header className="mb-4">
+                  <h1 className={`whitespace-nowrap text-lg font-black md:text-xl ${darkMode ? "text-white" : "text-[#111111]"}`}>Platos más vistos</h1>
+                  <p className={`mt-1 text-xs ${darkMode ? "text-neutral-400" : "text-neutral-500"}`}>Revisa qué productos despiertan más interés</p>
+                </header>
+                <DishRanking rows={topVistas} itemsById={itemsById} darkMode={darkMode} kind="vistas" likesById={likesById} />
+              </section>
             </motion.div>
           )}
 
           {activeBubble === "agotados" && (
             <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }} className="flex flex-col gap-4">
-              <motion.div
-                initial={{ opacity: 0, y: 24, scale: 0.96 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
-                className="rounded-3xl bg-[#111111] p-5 text-white shadow-sm md:p-7"
-              >
-                <p className="text-sm font-semibold text-neutral-300">Alertas de stock · últimos 30 días</p>
-                <AnimatedNumber className="mt-1 text-4xl font-black tabular-nums text-[#ccff00]" value={topAgotados.reduce((sum, row) => sum + row.total, 0)} />
-                <p className="mt-1 text-xs text-neutral-300">Veces que se agotaron platos en el ranking</p>
-              </motion.div>
-              <RankingDetail
-                title="Alertas de Stock (⚠️)"
-                subtitle="Frecuencia de agotados y disponibilidad actual"
-                icon={AlertTriangle}
-                rows={topAgotados}
-                itemsById={itemsById}
-                emptyText="Aún no hay platos agotados registrados en este período."
-                onMarkAvailable={(item) => toggleAvailable(item)}
-                darkMode={darkMode}
-              />
+              <section className={`dashboard-surface rounded-3xl border p-4 shadow-sm md:p-6 ${darkMode ? "bg-[#141416] border-neutral-800" : "bg-white border-neutral-200/80"}`}>
+                <header className="mb-4 flex items-center justify-between gap-3">
+                  <div>
+                    <h1 className={`whitespace-nowrap text-lg font-black md:text-xl ${darkMode ? "text-white" : "text-[#111111]"}`}>Agotados ahora mismo</h1>
+                    <p className={`mt-1 text-xs ${darkMode ? "text-neutral-400" : "text-neutral-500"}`}>Reactiva los platos disponibles en cocina</p>
+                  </div>
+                  <span className="shrink-0 rounded-full bg-[#ccff00] px-3 py-1 text-xs font-black text-[#111111]">{platosAgotados.length}</span>
+                </header>
+                {platosAgotados.length ? (
+                  <div className="no-scrollbar flex max-h-[320px] flex-col gap-2 overflow-y-auto pr-1">
+                    {platosAgotados.map((item, index) => (
+                      <motion.article key={item.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1], delay: index * 0.06 }} className={`flex items-center justify-between gap-3 rounded-2xl border p-3 ${darkMode ? "bg-[#1b1b1e] border-neutral-800" : "bg-[#F8F9FA] border-neutral-200/80"}`}>
+                        <div className="flex min-w-0 items-center gap-3">
+                          {item.image || item.img ? <img src={item.image || item.img} alt={item.name_es} className="h-11 w-11 shrink-0 rounded-full object-cover" /> : <div className={`h-11 w-11 shrink-0 rounded-full ${darkMode ? "bg-neutral-800" : "bg-neutral-200"}`} />}
+                          <p className={`truncate text-sm font-bold ${darkMode ? "text-white" : "text-[#111111]"}`}>{item.name_es || `Plato #${item.id}`}</p>
+                        </div>
+                        <motion.button type="button" whileTap={{ scale: 0.96 }} onClick={() => toggleAvailable(item)} className="shrink-0 whitespace-nowrap rounded-full bg-[#ccff00] px-3 py-2 text-[11px] font-black text-[#111111]">Reactivar</motion.button>
+                      </motion.article>
+                    ))}
+                  </div>
+                ) : (
+                  <p className={`rounded-2xl px-4 py-8 text-center text-sm ${darkMode ? "bg-[#1f1f1f] text-neutral-300" : "bg-[#F3F4F6] text-neutral-600"}`}>¡Todo disponible! No hay platos agotados ahora.</p>
+                )}
+              </section>
+
+              <section className={`dashboard-surface rounded-3xl border p-4 shadow-sm md:p-6 ${darkMode ? "bg-[#141416] border-neutral-800" : "bg-white border-neutral-200/80"}`}>
+                <header className="mb-4 flex items-center justify-between gap-3">
+                  <div>
+                    <h2 className={`whitespace-nowrap text-lg font-black md:text-xl ${darkMode ? "text-white" : "text-[#111111]"}`}>Se agotan más seguido (30 días)</h2>
+                    <p className={`mt-1 text-xs ${darkMode ? "text-neutral-400" : "text-neutral-500"}`}>Frecuencia de agotados por plato</p>
+                  </div>
+                  <AlertTriangle size={18} className="shrink-0 text-[#ccff00]" />
+                </header>
+                {topAgotados.length ? (
+                  <div className="no-scrollbar flex max-h-[360px] flex-col gap-2 overflow-y-auto pr-1">
+                    {topAgotados.map((row, index) => (
+                      <motion.div key={row.plato_id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1], delay: index * 0.06 }} className={`flex items-center justify-between gap-3 rounded-2xl border p-3 ${darkMode ? "bg-[#1b1b1e] border-neutral-800" : "bg-[#F8F9FA] border-neutral-200/80"}`}>
+                        <div className="flex min-w-0 items-center gap-3">
+                          <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-black ${darkMode ? "bg-neutral-800 text-white" : "bg-neutral-200 text-[#111111]"}`}>{index + 1}</span>
+                          <span className={`truncate text-sm font-bold ${darkMode ? "text-white" : "text-[#111111]"}`}>{itemsById[row.plato_id]?.name_es || `Plato #${row.plato_id}`}</span>
+                        </div>
+                        <span className="shrink-0 whitespace-nowrap rounded-full bg-[#111111] px-3 py-1 text-xs font-black text-[#ccff00]">{row.total}x</span>
+                      </motion.div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className={`rounded-2xl px-4 py-8 text-center text-sm ${darkMode ? "bg-[#1f1f1f] text-neutral-300" : "bg-[#F3F4F6] text-neutral-600"}`}>Aún no hay agotados registrados en este período.</p>
+                )}
+              </section>
+              <RecommendationCard darkMode={darkMode}>Revisa tu compra de insumos para los platos que se repiten en esta lista</RecommendationCard>
             </motion.div>
           )}
 
           {activeBubble === "horarios" && (
             <motion.section
+              key="horarios"
               initial={{ opacity: 0, y: 24, scale: 0.96 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
-              className={`dashboard-surface rounded-3xl border p-5 shadow-sm md:p-8 ${darkMode ? "bg-[#141416] border-neutral-800" : "bg-white border-neutral-200/80"}`}
+              className={`dashboard-surface flex flex-col gap-4 rounded-3xl border p-4 shadow-sm md:p-8 ${darkMode ? "bg-[#141416] border-neutral-800" : "bg-white border-neutral-200/80"}`}
             >
-              <p className="text-xs font-bold uppercase tracking-widest text-neutral-600">Tráfico</p>
-              <h1 className="mt-1 text-2xl font-black text-[#111111] md:text-3xl">
-                Hora y Día Pico
-              </h1>
-              <p className="mt-2 text-sm text-neutral-600">Actividad registrada durante los últimos 30 días</p>
-              <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
-                {[
-                  { label: "Día pico", value: diaPico, icon: Clock },
-                  { label: "Hora pico", value: horaPico, icon: Clock },
-                  { label: "Total de interacciones", value: totalInteracciones, icon: Eye },
-                ].map((kpi, index) => {
-                  const Icon = kpi.icon;
-                  return (
-                    <motion.div
-                      key={kpi.label}
-                      initial={{ opacity: 0, y: 24, scale: 0.96 }}
-                      animate={{ opacity: 1, y: 0, scale: 1 }}
-                      transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1], delay: index * 0.06 }}
-                      className={`dashboard-surface rounded-3xl p-5 md:p-7 ${darkMode ? "bg-[#141416] border-neutral-800" : "bg-white border-neutral-200/80"}`}
-                    >
-                      <Icon className="mb-5 text-[#111111]" size={22} />
-                      <p className="text-sm font-semibold text-neutral-600">{kpi.label}</p>
-                      <AnimatedNumber className="mt-2 text-3xl font-black tabular-nums text-[#111111] md:text-4xl" delay={index * 0.08 + 0.1} value={kpi.value} />
-                    </motion.div>
-                  );
-                })}
+              <header>
+                <p className={`text-xs font-bold uppercase tracking-widest ${darkMode ? "text-neutral-400" : "text-neutral-600"}`}>Tráfico · últimos 30 días</p>
+                <h1 className={`mt-1 whitespace-nowrap text-2xl font-black md:text-3xl ${darkMode ? "text-white" : "text-[#111111]"}`}>Hora y Día Pico</h1>
+              </header>
+              <div className="grid grid-cols-2 gap-3">
+                <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }} className="rounded-2xl bg-[#111111] p-4 text-white shadow-sm md:p-6">
+                  <p className="whitespace-nowrap text-[11px] font-bold uppercase tracking-wide text-white/70">Día Pico</p>
+                  <p className="mt-2 truncate text-xl font-black text-[#ccff00] md:text-2xl">{diaPico}</p>
+                </motion.div>
+                <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1], delay: 0.06 }} className="rounded-2xl bg-[#ccff00] p-4 text-[#111111] shadow-sm md:p-6">
+                  <p className="whitespace-nowrap text-[11px] font-bold uppercase tracking-wide text-black/65">Hora Pico</p>
+                  <p className="mt-2 truncate text-xl font-black md:text-2xl">{horaPico}</p>
+                </motion.div>
               </div>
+
+              <section className={`dashboard-surface rounded-2xl border p-4 md:p-6 ${darkMode ? "bg-[#1b1b1e] border-neutral-800" : "bg-[#F8F9FA] border-neutral-200/80"}`}>
+                <div className="mb-5 flex items-center justify-between gap-3">
+                  <div>
+                    <h2 className={`whitespace-nowrap text-base font-black ${darkMode ? "text-white" : "text-[#111111]"}`}>Actividad por día</h2>
+                    <p className={`mt-1 text-xs ${darkMode ? "text-neutral-400" : "text-neutral-500"}`}>Interacciones registradas cada día de la semana</p>
+                  </div>
+                  <span className={`whitespace-nowrap text-[10px] font-semibold ${darkMode ? "text-neutral-400" : "text-neutral-500"}`}>{totalInteracciones} total</span>
+                </div>
+                <div className="no-scrollbar flex h-44 items-end gap-2 overflow-x-auto sm:gap-4">
+                  {(() => {
+                    const maxDia = Math.max(1, ...porDiaSemana.map((dia) => dia.total));
+                    return porDiaSemana.map((dia, index) => {
+                      const esPico = dia.dia.toLocaleLowerCase("es-CL") === diaPicoSemana.toLocaleLowerCase("es-CL");
+                      const heightPct = dia.total ? Math.max(8, (dia.total / maxDia) * 100) : 0;
+                      return (
+                        <div key={dia.dia} className="flex h-full min-w-[34px] flex-1 flex-col items-center justify-end gap-2">
+                          <span className={`text-[10px] font-bold tabular-nums ${darkMode ? "text-neutral-300" : "text-neutral-600"}`}>{dia.total}</span>
+                          <div className={`flex h-28 w-full items-end overflow-hidden rounded-t-lg ${darkMode ? "bg-neutral-900" : "bg-neutral-200/70"}`}>
+                            <motion.div initial={{ height: 0 }} animate={{ height: `${heightPct}%` }} transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1], delay: index * 0.06 }} className={`w-full rounded-t-lg ${esPico ? "bg-[#ccff00]" : darkMode ? "bg-neutral-600" : "bg-neutral-400"}`} />
+                          </div>
+                          <span className={`whitespace-nowrap text-[10px] font-semibold ${darkMode ? "text-neutral-300" : "text-neutral-600"}`}>{dia.dia.slice(0, 3)}</span>
+                        </div>
+                      );
+                    });
+                  })()}
+                </div>
+              </section>
+              <RecommendationCard darkMode={darkMode}>Tu día más bajo es {diaValle} — ideal para lanzar una promo 2x1 o descuento</RecommendationCard>
             </motion.section>
           )}
         </AnimatePresence>
