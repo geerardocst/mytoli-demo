@@ -16,14 +16,29 @@ import {
   Trash2,
   Lock,
   LayoutGrid,
+  Sun,
+  Moon,
 } from "lucide-react";
 import { supabase } from "./supabaseClient";
 import { obtenerEstadisticasMes, registrarEvento } from "./analytics";
 
 // Colores corporativos Linaje Studio: 50% blanco, 30% verde lima, 20% negro
-const LIME = "#A3E635";
+const LIME = "#ccff00";
 
-function RankingDetail({ title, subtitle, icon: Icon, rows, itemsById, emptyText, onMarkAvailable }) {
+function AnimatedNumber({ value, className = "", delay = 0 }) {
+  return (
+    <motion.span
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ type: "spring", stiffness: 260, damping: 22, delay }}
+      className={className}
+    >
+      {value}
+    </motion.span>
+  );
+}
+
+function RankingDetail({ title, subtitle, icon: Icon, rows, itemsById, emptyText, onMarkAvailable, darkMode }) {
   const maxTotal = rows[0]?.total || 1;
 
   return (
@@ -31,20 +46,20 @@ function RankingDetail({ title, subtitle, icon: Icon, rows, itemsById, emptyText
       initial={{ opacity: 0, y: 24, scale: 0.96 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
       transition={{ type: "spring", stiffness: 260, damping: 22 }}
-      className="rounded-3xl border border-white bg-white p-5 shadow-sm md:p-8"
+      className={`dashboard-surface rounded-3xl border border-white bg-white p-5 shadow-sm md:p-8 ${darkMode ? "dashboard-dark" : ""}`}
     >
       <header className="mb-6 flex items-center gap-3">
-        <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#A3E635]/30 text-[#111111]">
+        <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#ccff00]/30 text-[#111111]">
           <Icon size={22} />
         </span>
         <div>
-          <h1 className="text-xl font-black text-[#111111] md:text-2xl">{title}</h1>
-          <p className="mt-1 text-sm text-neutral-600">{subtitle}</p>
+          <h1 className="dashboard-text text-xl font-black text-[#111111] md:text-2xl">{title}</h1>
+          <p className="dashboard-subtitle mt-1 text-sm text-neutral-600">{subtitle}</p>
         </div>
       </header>
 
       {rows.length === 0 ? (
-        <p className="rounded-2xl bg-[#F3F4F6] px-4 py-8 text-center text-sm text-neutral-600">
+        <p className="dashboard-muted rounded-2xl bg-[#F3F4F6] px-4 py-8 text-center text-sm text-neutral-600">
           {emptyText}
         </p>
       ) : (
@@ -60,7 +75,7 @@ function RankingDetail({ title, subtitle, icon: Icon, rows, itemsById, emptyText
                 initial={{ opacity: 0, y: 24, scale: 0.96 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 transition={{ type: "spring", stiffness: 260, damping: 22, delay: index * 0.07 }}
-                className="grid grid-cols-[48px_minmax(0,1fr)_auto] items-center gap-3 rounded-2xl bg-[#F3F4F6] p-3 md:grid-cols-[64px_minmax(0,1fr)_auto] md:gap-4 md:p-4"
+                className="dashboard-muted grid grid-cols-[48px_minmax(0,1fr)_auto] items-center gap-3 rounded-2xl bg-[#F3F4F6] p-3 md:grid-cols-[64px_minmax(0,1fr)_auto] md:gap-4 md:p-4"
               >
                 {item?.image || item?.img ? (
                   <img
@@ -76,19 +91,19 @@ function RankingDetail({ title, subtitle, icon: Icon, rows, itemsById, emptyText
 
                 <div className="min-w-0">
                   <div className="mb-2 flex items-center justify-between gap-3">
-                    <h2 className="truncate text-sm font-bold text-[#111111] md:text-base">
+                    <h2 className="dashboard-text truncate text-sm font-bold text-[#111111] md:text-base">
                       {item?.name_es || `Plato #${row.plato_id}`}
                     </h2>
-                    <span className="shrink-0 text-sm font-black tabular-nums text-[#111111]">
+                    <motion.span key={`${row.plato_id}-${row.total}`} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ type: "spring", stiffness: 260, damping: 22, delay: index * 0.07 }} className="dashboard-text shrink-0 text-sm font-black tabular-nums text-[#111111]">
                       {row.total}
-                    </span>
+                    </motion.span>
                   </div>
-                  <div className="h-2 overflow-hidden rounded-full bg-white">
+                  <div className="dashboard-progress-track h-2 overflow-hidden rounded-full bg-white">
                     <motion.div
                       initial={{ width: 0 }}
                       animate={{ width: `${pct}%` }}
                       transition={{ duration: 0.7, ease: "easeOut", delay: index * 0.07 }}
-                      className="h-full rounded-full bg-[#A3E635]"
+                      className="h-full rounded-full bg-[#ccff00]"
                     />
                   </div>
                 </div>
@@ -96,14 +111,14 @@ function RankingDetail({ title, subtitle, icon: Icon, rows, itemsById, emptyText
                 {onMarkAvailable && item && (
                   <motion.button
                     type="button"
-                    whileTap={{ scale: 0.92 }}
+                    whileTap={{ scale: 0.9 }}
                     whileHover={{ scale: 1.04 }}
                     disabled={!unavailable}
                     onClick={() => onMarkAvailable(item)}
                     className={`rounded-full px-3 py-2 text-[11px] font-bold transition disabled:cursor-default ${
                       unavailable
                         ? "bg-[#111111] text-white"
-                        : "bg-[#A3E635]/40 text-[#111111]"
+                        : "bg-[#ccff00]/40 text-[#111111]"
                     }`}
                   >
                     {unavailable ? "Marcar Disponible" : "Disponible hoy"}
@@ -135,8 +150,23 @@ export default function AdminDashboard({
   const [stats, setStats] = useState(null);
   const [loadingStats, setLoadingStats] = useState(true);
   const [now, setNow] = useState(() => new Date());
+  const [darkMode, setDarkMode] = useState(() => {
+    try {
+      return localStorage.getItem("linaje-admin-dark-mode") === "true";
+    } catch {
+      return false;
+    }
+  });
 
   const isPro = localInfo?.plan === "pro";
+
+  useEffect(() => {
+    try {
+      localStorage.setItem("linaje-admin-dark-mode", String(darkMode));
+    } catch {
+      // Si el almacenamiento está bloqueado, el tema se conserva en memoria.
+    }
+  }, [darkMode]);
 
   // Reloj en vivo (fecha y hora)
   useEffect(() => {
@@ -267,11 +297,11 @@ export default function AdminDashboard({
   });
 
   return (
-    <div className="w-full min-h-screen bg-[#F3F4F6] text-[#111111] font-sans flex p-3 md:p-4 gap-4 relative overflow-x-hidden">
+    <div className={`dashboard-root w-full min-h-screen font-sans flex p-3 md:p-4 gap-4 relative overflow-x-hidden ${darkMode ? "dashboard-dark bg-[#0A0A0A] text-white" : "bg-[#F3F4F6] text-[#111111]"}`}>
       {/* Barra de progreso superior 3px (CSS-only feel) */}
       {loadingStats && (
         <div className="fixed top-0 left-0 right-0 h-[3px] z-50 overflow-hidden bg-transparent">
-          <div className="h-full bg-[#A3E635] animate-pulse w-full" />
+          <div className="h-full bg-[#ccff00] animate-pulse w-full" />
         </div>
       )}
 
@@ -281,7 +311,7 @@ export default function AdminDashboard({
         <button
           onClick={() => setActiveBubble("overview")}
           title="Linaje Studio"
-          className="w-12 h-12 rounded-full bg-[#A3E635] flex items-center justify-center shadow-md hover:scale-105 transition-transform"
+          className="w-12 h-12 rounded-full bg-[#ccff00] flex items-center justify-center shadow-md hover:scale-105 transition-transform"
         >
           <span className="font-black text-black text-lg tracking-tighter">L</span>
         </button>
@@ -296,22 +326,14 @@ export default function AdminDashboard({
                 key={item.id}
                 onClick={() => setActiveBubble(item.id)}
                 title={item.label}
-                whileTap={{ scale: 0.92 }}
+                whileTap={{ scale: 0.9 }}
                 whileHover={{ scale: 1.04 }}
-                className={`relative isolate w-11 h-11 overflow-hidden rounded-full flex items-center justify-center transition-colors ${
-                  active ? "text-[#111111] shadow-md" : "bg-[#242424] text-white/75 hover:text-white hover:bg-[#333333]"
+                className={`liquid-nav-button group relative isolate w-11 h-11 overflow-hidden rounded-full flex items-center justify-center transition-colors ${
+                  active ? "text-[#111111] shadow-md" : "bg-[#242424] text-white/75"
                 }`}
               >
-                {active && (
-                  <motion.span
-                    layoutId="activeBubbleBg"
-                    initial={{ opacity: 0, scale: 0.72 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    transition={{ type: "spring", stiffness: 420, damping: 30 }}
-                    className="absolute inset-0 rounded-full bg-white"
-                  />
-                )}
-                <Icon className="relative z-10" size={19} strokeWidth={2.2} />
+                <span className={`absolute inset-0 rounded-full bg-[#ccff00] transition-transform duration-300 ease-out ${active ? "translate-y-0" : "translate-y-full group-hover:translate-y-0"}`} />
+                <Icon className={`dashboard-lime-contrast relative z-10 transition-colors ${active ? "text-[#111111]" : "text-white/75 group-hover:text-[#111111]"}`} size={19} strokeWidth={2.2} />
               </motion.button>
             );
           })}
@@ -328,7 +350,7 @@ export default function AdminDashboard({
       {/* CONTENIDO PRINCIPAL */}
       <main className="flex-1 w-full min-w-0 flex flex-col gap-4">
         {/* HEADER SUPERIOR */}
-        <header className="flex flex-wrap items-center justify-between gap-3 bg-white/80 backdrop-blur-md border border-white rounded-3xl px-4 py-3 shadow-sm">
+        <header className={`dashboard-surface flex flex-wrap items-center justify-between gap-3 rounded-3xl border px-4 py-3 shadow-sm backdrop-blur-md ${darkMode ? "bg-[#141414] border-neutral-800" : "bg-white/80 border-white"}`}>
           <div className="flex items-center gap-3 flex-1 min-w-[220px]">
             <div className="relative flex-1 max-w-sm">
               <Search
@@ -340,10 +362,10 @@ export default function AdminDashboard({
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Buscar plato o categoría..."
-                className="w-full bg-[#F3F4F6] text-sm pl-9 pr-4 py-2 rounded-full outline-none focus:ring-2 focus:ring-[#A3E635] transition"
+                className="dashboard-input w-full bg-[#F3F4F6] text-sm pl-9 pr-4 py-2 rounded-full outline-none focus:ring-2 focus:ring-[#ccff00] transition"
               />
             </div>
-            <div className="hidden sm:flex flex-col text-xs leading-tight text-neutral-500">
+            <div className={`dashboard-subtitle hidden sm:flex flex-col text-xs leading-tight ${darkMode ? "text-neutral-300" : "text-neutral-600"}`}>
               <span className="font-semibold text-[#111111]">
                   {localInfo?.nombre || localInfo?.name || "Mi Local"}
               </span>
@@ -355,18 +377,20 @@ export default function AdminDashboard({
 
           <div className="flex items-center gap-2">
             {items.length === 0 && onSeedMenu && (
-              <button
+              <motion.button
                 onClick={onSeedMenu}
+                whileTap={{ scale: 0.92 }}
+                whileHover={{ scale: 1.04 }}
                 className="inline-flex items-center gap-1.5 bg-[#F3F4F6] hover:bg-neutral-200 text-[#111111] font-semibold text-xs px-4 py-2.5 rounded-full transition"
               >
                 Cargar menú inicial
-              </button>
+              </motion.button>
             )}
             <motion.button
               onClick={onNewItem}
               whileTap={{ scale: 0.92 }}
               whileHover={{ scale: 1.04 }}
-              className="inline-flex items-center gap-1.5 bg-[#A3E635] hover:bg-[#84CC16] text-[#111111] font-bold text-xs px-4 py-2.5 rounded-full transition shadow-sm"
+              className="dashboard-lime-contrast glow-border inline-flex items-center gap-1.5 bg-[#ccff00] hover:bg-[#ccff00] text-[#111111] font-bold text-xs px-4 py-2.5 rounded-full transition shadow-sm"
             >
               <Plus size={15} /> Nuevo plato
             </motion.button>
@@ -374,10 +398,27 @@ export default function AdminDashboard({
               href="/"
               whileTap={{ scale: 0.92 }}
               whileHover={{ scale: 1.04 }}
-              className="inline-flex items-center gap-1.5 bg-[#111111] hover:bg-neutral-800 text-white font-semibold text-xs px-4 py-2.5 rounded-full transition"
+              className="glow-border inline-flex items-center gap-1.5 bg-[#111111] hover:bg-neutral-800 text-white font-semibold text-xs px-4 py-2.5 rounded-full transition"
             >
               <ExternalLink size={14} /> Ver carta
             </motion.a>
+            <motion.button
+              type="button"
+              role="switch"
+              aria-checked={darkMode}
+              aria-label={darkMode ? "Activar modo claro" : "Activar modo oscuro"}
+              onClick={() => setDarkMode((value) => !value)}
+              whileTap={{ scale: 0.92 }}
+              className={`relative inline-flex h-10 w-[68px] items-center rounded-full p-1 transition-colors ${darkMode ? "bg-[#ccff00]" : "bg-[#111111]"}`}
+            >
+              <motion.span
+                layout
+                transition={{ type: "spring", stiffness: 500, damping: 30 }}
+                className={`flex h-8 w-8 items-center justify-center rounded-full shadow-sm ${darkMode ? "ml-auto bg-[#111111] text-[#ccff00]" : "bg-white text-[#111111]"}`}
+              >
+                {darkMode ? <Moon size={16} /> : <Sun size={16} />}
+              </motion.span>
+            </motion.button>
             <button
               onClick={onLogout}
               className="inline-flex items-center gap-1.5 bg-[#F3F4F6] hover:bg-neutral-200 text-[#111111] font-semibold text-xs px-3.5 py-2.5 rounded-full transition"
@@ -397,23 +438,15 @@ export default function AdminDashboard({
               <motion.button
                 key={item.id}
                 onClick={() => setActiveBubble(item.id)}
-                whileTap={{ scale: 0.92 }}
+                whileTap={{ scale: 0.9 }}
                 whileHover={{ scale: 1.04 }}
-                className={`relative isolate inline-flex items-center gap-1.5 px-3.5 py-2 overflow-hidden rounded-full text-xs font-semibold shrink-0 transition-colors ${
+                className={`liquid-nav-button group relative isolate inline-flex items-center gap-1.5 px-3.5 py-2 overflow-hidden rounded-full text-xs font-semibold shrink-0 transition-colors ${
                   active ? "text-[#111111] shadow-sm" : "bg-[#F3F4F6] text-neutral-600"
                 }`}
               >
-                {active && (
-                  <motion.span
-                    layoutId="activeBubbleBg"
-                    initial={{ opacity: 0, scale: 0.72 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    transition={{ type: "spring", stiffness: 420, damping: 30 }}
-                    className="absolute inset-0 rounded-full bg-white"
-                  />
-                )}
-                <Icon className="relative z-10" size={14} />
-                <span className="relative z-10">{item.label}</span>
+                <span className={`absolute inset-0 rounded-full bg-[#ccff00] transition-transform duration-300 ease-out ${active ? "translate-y-0" : "translate-y-full group-hover:translate-y-0"}`} />
+                <Icon className={`dashboard-lime-contrast relative z-10 transition-colors ${active ? "text-[#111111]" : "text-neutral-600 group-hover:text-[#111111]"}`} size={14} />
+                <span className={`dashboard-lime-contrast relative z-10 transition-colors ${active ? "text-[#111111]" : "group-hover:text-[#111111]"}`}>{item.label}</span>
               </motion.button>
             );
           })}
@@ -440,7 +473,7 @@ export default function AdminDashboard({
                   <input
                     defaultValue={localInfo?.nombre || localInfo?.name || ""}
                     onBlur={(e) => saveLocalField({ nombre: e.target.value })}
-                    className="mt-1 w-full bg-[#F3F4F6] text-[#111111] text-sm px-4 py-2.5 rounded-2xl outline-none focus:ring-2 focus:ring-[#A3E635]"
+                    className="dashboard-input mt-1 w-full bg-[#F3F4F6] text-[#111111] text-sm px-4 py-2.5 rounded-2xl outline-none focus:ring-2 focus:ring-[#ccff00]"
                   />
                 </label>
                 <label className="text-xs font-semibold text-neutral-500">
@@ -448,7 +481,7 @@ export default function AdminDashboard({
                   <input
                     defaultValue={localInfo?.direccion || localInfo?.address || ""}
                     onBlur={(e) => saveLocalField({ direccion: e.target.value })}
-                    className="mt-1 w-full bg-[#F3F4F6] text-[#111111] text-sm px-4 py-2.5 rounded-2xl outline-none focus:ring-2 focus:ring-[#A3E635]"
+                    className="dashboard-input mt-1 w-full bg-[#F3F4F6] text-[#111111] text-sm px-4 py-2.5 rounded-2xl outline-none focus:ring-2 focus:ring-[#ccff00]"
                   />
                 </label>
                 <label className="text-xs font-semibold text-neutral-500">
@@ -480,7 +513,7 @@ export default function AdminDashboard({
                 />
                 <button
                   onClick={() => handleDownloadQR(qrUrl, "qr-linaje.png")}
-                  className="inline-flex items-center gap-2 bg-[#A3E635] hover:bg-[#84CC16] text-[#111111] font-bold text-xs px-5 py-2.5 rounded-full transition"
+                  className="inline-flex items-center gap-2 bg-[#ccff00] hover:bg-[#ccff00] text-[#111111] font-bold text-xs px-5 py-2.5 rounded-full transition"
                 >
                   <Download size={15} /> Descargar QR (PNG)
                 </button>
@@ -502,7 +535,7 @@ export default function AdminDashboard({
               <div className="relative">
                 {!isPro && (
                   <div className="absolute inset-0 z-20 rounded-3xl bg-white/75 backdrop-blur-sm flex flex-col items-center justify-center text-center p-6 border border-white">
-                    <div className="w-12 h-12 rounded-full bg-[#111111] text-[#A3E635] flex items-center justify-center mb-3">
+                    <div className="w-12 h-12 rounded-full bg-[#111111] text-[#ccff00] flex items-center justify-center mb-3">
                       <Lock size={20} />
                     </div>
                     <h3 className="text-lg font-extrabold text-[#111111]">
@@ -542,7 +575,7 @@ export default function AdminDashboard({
                             Últimos 30 días
                           </h2>
                         </div>
-                        <span className="text-[11px] font-bold bg-[#A3E635]/25 text-[#111111] px-2.5 py-1 rounded-full">
+                        <span className="text-[11px] font-bold bg-[#ccff00]/25 text-[#111111] px-2.5 py-1 rounded-full">
                           Pro
                         </span>
                       </div>
@@ -551,21 +584,15 @@ export default function AdminDashboard({
                         <div className="flex flex-col gap-2 text-xs">
                           <div className="flex items-center justify-between gap-4">
                             <span className="text-neutral-600">Favoritos</span>
-                            <span className="font-bold text-[#111111]">
-                              {topLikes.reduce((a, b) => a + b.total, 0)}
-                            </span>
+                            <AnimatedNumber className="font-bold text-[#111111]" delay={0.05} value={topLikes.reduce((a, b) => a + b.total, 0)} />
                           </div>
                           <div className="flex items-center justify-between gap-4">
                             <span className="text-neutral-600">Vistas</span>
-                            <span className="font-bold text-[#111111]">
-                              {topVistas.reduce((a, b) => a + b.total, 0)}
-                            </span>
+                            <AnimatedNumber className="font-bold text-[#111111]" delay={0.12} value={topVistas.reduce((a, b) => a + b.total, 0)} />
                           </div>
                           <div className="flex items-center justify-between gap-4">
                             <span className="text-neutral-600">Agotados</span>
-                            <span className="font-bold text-[#111111]">
-                              {topAgotados.reduce((a, b) => a + b.total, 0)}
-                            </span>
+                            <AnimatedNumber className="font-bold text-[#111111]" delay={0.19} value={topAgotados.reduce((a, b) => a + b.total, 0)} />
                           </div>
                         </div>
 
@@ -594,9 +621,7 @@ export default function AdminDashboard({
                             />
                           </svg>
                           <div className="absolute inset-0 flex flex-col items-center justify-center">
-                            <span className="text-2xl font-black tracking-tight text-[#111111]">
-                              {totalInteracciones}
-                            </span>
+                            <AnimatedNumber className="text-2xl font-black tracking-tight text-[#111111]" delay={0.26} value={totalInteracciones} />
                             <span className="text-[10px] text-neutral-600 font-semibold">
                               eventos
                             </span>
@@ -649,7 +674,7 @@ export default function AdminDashboard({
                                       initial={{ width: 0 }}
                                       animate={{ width: `${pct}%` }}
                                       transition={{ duration: 0.7, ease: "easeOut" }}
-                                      className="h-full bg-[#A3E635] rounded-full"
+                                      className="h-full bg-[#ccff00] rounded-full"
                                     />
                                   </div>
                                 </div>
@@ -694,7 +719,7 @@ export default function AdminDashboard({
                                   <span className="font-semibold truncate pr-2 text-[#111111]">
                                     {itemsById[r.plato_id]?.name_es || `Plato #${r.plato_id}`}
                                   </span>
-                                  <span className="font-bold bg-[#111111] text-[#A3E635] px-2 py-0.5 rounded-full text-[10px]">
+                                  <span className="font-bold bg-[#111111] text-[#ccff00] px-2 py-0.5 rounded-full text-[10px]">
                                     {r.total}x
                                   </span>
                                 </div>
@@ -703,7 +728,7 @@ export default function AdminDashboard({
                                     initial={{ width: 0 }}
                                     animate={{ width: `${pct}%` }}
                                     transition={{ duration: 0.7, ease: "easeOut", delay: index * 0.07 }}
-                                    className="h-full rounded-full bg-[#A3E635]"
+                                    className="h-full rounded-full bg-[#ccff00]"
                                   />
                                 </div>
                               </motion.div>;
@@ -734,11 +759,11 @@ export default function AdminDashboard({
                           <span className="text-[10px] text-white/80 uppercase font-semibold">
                             Día pico
                           </span>
-                          <p className="text-lg font-black text-[#A3E635] mt-1">
+                          <p className="text-lg font-black text-[#ccff00] mt-1">
                             {diaPico}
                           </p>
                         </div>
-                        <div className="bg-[#A3E635] text-[#111111] rounded-2xl p-4">
+                        <div className="bg-[#ccff00] text-[#111111] rounded-2xl p-4">
                           <span className="text-[10px] text-black/75 uppercase font-semibold">
                             Hora pico
                           </span>
@@ -775,9 +800,9 @@ export default function AdminDashboard({
               </div>
 
               {/* EDICIÓN RÁPIDA DE PLATOS (Estilo Recent Timesheets) */}
-              <section className="bg-white/90 backdrop-blur-md rounded-3xl p-5 shadow-sm border border-white">
-                <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-                  <div className="flex items-center gap-3 flex-wrap">
+              <section className={`dashboard-surface rounded-3xl border p-5 shadow-sm ${darkMode ? "bg-[#141414] border-neutral-800" : "bg-white/90 border-white"}`}>
+                <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex flex-wrap items-center gap-3">
                     <h2 className="text-base font-extrabold tracking-tight text-[#111111]">
                       Edición rápida ({filteredItems.length})
                     </h2>
@@ -788,7 +813,7 @@ export default function AdminDashboard({
                           onClick={() => setSelectedCat(cat)}
                           whileTap={{ scale: 0.92 }}
                           whileHover={{ scale: 1.04 }}
-                          className={`text-[11px] font-semibold px-3 py-1 rounded-full transition shrink-0 ${
+                          className={`shrink-0 rounded-full px-3 py-1 text-[11px] font-semibold transition ${
                             selectedCat === cat
                               ? "bg-[#111111] text-white"
                               : "bg-[#F3F4F6] text-neutral-600 hover:bg-neutral-200"
@@ -801,58 +826,38 @@ export default function AdminDashboard({
                   </div>
                 </div>
 
-                <div className="no-scrollbar flex flex-col divide-y divide-neutral-100 max-h-[380px] overflow-y-auto pr-1">
+                <div className="no-scrollbar flex max-h-[380px] flex-col divide-y divide-neutral-100 overflow-y-auto pr-1">
                   {filteredItems.map((item) => (
-                    <div
-                      key={item.id}
-                      className="flex items-center justify-between gap-3 py-2.5 hover:bg-[#F9FAFB] px-2 rounded-2xl transition"
-                    >
-                      <div className="flex items-center gap-3 min-w-0">
+                    <div key={item.id} className="flex items-center justify-between gap-3 rounded-2xl px-2 py-2.5 transition hover:bg-[#F9FAFB]">
+                      <div className="flex min-w-0 items-center gap-3">
                         {item.image || item.img ? (
-                          <img
-                            src={item.image || item.img}
-                            alt={item.name_es}
-                            className="w-10 h-10 rounded-full object-cover shrink-0 bg-neutral-100"
-                          />
+                          <img src={item.image || item.img} alt={item.name_es} className="h-10 w-10 shrink-0 rounded-full bg-neutral-100 object-cover" />
                         ) : (
-                          <div className="w-10 h-10 rounded-full bg-[#F3F4F6] shrink-0" />
+                          <div className="h-10 w-10 shrink-0 rounded-full bg-[#F3F4F6]" />
                         )}
                         <div className="min-w-0">
-                          <p className="text-sm font-bold truncate">
-                            {item.name_es}
-                          </p>
+                          <p className="truncate text-sm font-bold text-[#111111]">{item.name_es}</p>
                           <p className="text-[11px] text-neutral-500">
-                            ${Number(item.price || 0).toLocaleString("es-CL")} ·{" "}
-                            {item.cat}
+                            ${Number(item.price || 0).toLocaleString("es-CL")} · {item.cat}
                           </p>
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-2 shrink-0">
+                      <div className="flex shrink-0 items-center gap-2">
                         <motion.button
                           onClick={() => toggleAvailable(item)}
                           whileTap={{ scale: 0.92 }}
                           whileHover={{ scale: 1.04 }}
-                          className={`text-[11px] font-bold px-3 py-1.5 rounded-full transition ${
-                            item.available
-                              ? "bg-[#A3E635]/30 text-[#111111]"
-                              : "bg-[#111111] text-white"
+                          className={`rounded-full px-3 py-1.5 text-[11px] font-bold transition ${
+                            item.available ? "bg-[#ccff00]/30 text-[#111111]" : "bg-[#111111] text-white"
                           }`}
                         >
                           {item.available ? "Disponible" : "Agotado"}
                         </motion.button>
-                        <button
-                          onClick={() => onEditItem?.(item)}
-                          className="w-8 h-8 rounded-full bg-[#F3F4F6] hover:bg-neutral-200 flex items-center justify-center text-neutral-700"
-                          title="Editar"
-                        >
+                        <button onClick={() => onEditItem?.(item)} className="flex h-8 w-8 items-center justify-center rounded-full bg-[#F3F4F6] text-neutral-700 hover:bg-neutral-200" title="Editar">
                           <Pencil size={14} />
                         </button>
-                        <button
-                          onClick={() => deleteItem(item.id)}
-                          className="w-8 h-8 rounded-full bg-[#F3F4F6] hover:bg-red-100 hover:text-red-600 flex items-center justify-center text-neutral-500"
-                          title="Eliminar"
-                        >
+                        <button onClick={() => deleteItem(item.id)} className="flex h-8 w-8 items-center justify-center rounded-full bg-[#F3F4F6] text-neutral-500 hover:bg-red-100 hover:text-red-600" title="Eliminar">
                           <Trash2 size={14} />
                         </button>
                       </div>
@@ -872,9 +877,7 @@ export default function AdminDashboard({
                 className="rounded-3xl bg-[#111111] p-5 text-white shadow-sm md:p-7"
               >
                 <p className="text-sm font-semibold text-neutral-300">Favoritos · últimos 30 días</p>
-                <p className="mt-1 text-4xl font-black tabular-nums text-[#A3E635]">
-                  {topLikes.reduce((sum, row) => sum + row.total, 0)}
-                </p>
+                <AnimatedNumber className="mt-1 text-4xl font-black tabular-nums text-[#ccff00]" value={topLikes.reduce((sum, row) => sum + row.total, 0)} />
                 <p className="mt-1 text-xs text-neutral-300">Likes registrados en el ranking</p>
               </motion.div>
               <RankingDetail
@@ -884,6 +887,7 @@ export default function AdminDashboard({
                 rows={topLikes}
                 itemsById={itemsById}
                 emptyText="Aún no hay likes registrados en este período."
+                darkMode={darkMode}
               />
             </div>
           )}
@@ -897,9 +901,7 @@ export default function AdminDashboard({
                 className="rounded-3xl bg-[#111111] p-5 text-white shadow-sm md:p-7"
               >
                 <p className="text-sm font-semibold text-neutral-300">Vistas · últimos 30 días</p>
-                <p className="mt-1 text-4xl font-black tabular-nums text-[#A3E635]">
-                  {topVistas.reduce((sum, row) => sum + row.total, 0)}
-                </p>
+                <AnimatedNumber className="mt-1 text-4xl font-black tabular-nums text-[#ccff00]" value={topVistas.reduce((sum, row) => sum + row.total, 0)} />
                 <p className="mt-1 text-xs text-neutral-300">Vistas registradas en el ranking</p>
               </motion.div>
               <RankingDetail
@@ -909,6 +911,7 @@ export default function AdminDashboard({
                 rows={topVistas}
                 itemsById={itemsById}
                 emptyText="Aún no hay vistas registradas en este período."
+                darkMode={darkMode}
               />
             </div>
           )}
@@ -922,9 +925,7 @@ export default function AdminDashboard({
                 className="rounded-3xl bg-[#111111] p-5 text-white shadow-sm md:p-7"
               >
                 <p className="text-sm font-semibold text-neutral-300">Alertas de stock · últimos 30 días</p>
-                <p className="mt-1 text-4xl font-black tabular-nums text-[#A3E635]">
-                  {topAgotados.reduce((sum, row) => sum + row.total, 0)}
-                </p>
+                <AnimatedNumber className="mt-1 text-4xl font-black tabular-nums text-[#ccff00]" value={topAgotados.reduce((sum, row) => sum + row.total, 0)} />
                 <p className="mt-1 text-xs text-neutral-300">Veces que se agotaron platos en el ranking</p>
               </motion.div>
               <RankingDetail
@@ -935,6 +936,7 @@ export default function AdminDashboard({
                 itemsById={itemsById}
                 emptyText="Aún no hay platos agotados registrados en este período."
                 onMarkAvailable={(item) => toggleAvailable(item)}
+                darkMode={darkMode}
               />
             </div>
           )}
@@ -968,9 +970,7 @@ export default function AdminDashboard({
                     >
                       <Icon className="mb-5 text-[#111111]" size={22} />
                       <p className="text-sm font-semibold text-neutral-600">{kpi.label}</p>
-                      <p className="mt-2 text-3xl font-black tabular-nums text-[#111111] md:text-4xl">
-                        {kpi.value}
-                      </p>
+                      <AnimatedNumber className="mt-2 text-3xl font-black tabular-nums text-[#111111] md:text-4xl" delay={index * 0.08 + 0.1} value={kpi.value} />
                     </motion.div>
                   );
                 })}
