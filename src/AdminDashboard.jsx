@@ -356,7 +356,7 @@ export default function AdminDashboard({
       </aside>
 
       {/* CONTENIDO PRINCIPAL */}
-      <main className="flex-1 w-full min-w-0 flex flex-col gap-4">
+      <main className="flex-1 w-full min-w-0 flex flex-col gap-4 px-3 sm:px-6 md:px-0">
         {/* HEADER SUPERIOR */}
         <header className={`dashboard-surface flex flex-wrap items-center justify-between gap-3 rounded-3xl border px-4 py-3 shadow-sm backdrop-blur-md ${darkMode ? "bg-[#141416] border-neutral-800" : "bg-white border-neutral-200/80"}`}>
           <div className="flex items-center gap-3 flex-1 min-w-[220px]">
@@ -464,7 +464,7 @@ export default function AdminDashboard({
         </header>
 
         {/* Navegación móvil (burbujas en fila) */}
-        <div className="no-scrollbar flex md:hidden items-center gap-2 overflow-x-auto pb-1">
+        <div className="no-scrollbar flex md:hidden items-center gap-2 overflow-x-auto px-1 pb-1">
           {navBubbles.filter((item) => item.id !== "perfil").map((item) => {
             const Icon = item.icon;
             const active = activeBubble === item.id;
@@ -862,36 +862,36 @@ export default function AdminDashboard({
 
                 <div className="no-scrollbar flex max-h-[380px] flex-col divide-y divide-neutral-100 overflow-y-auto pr-1">
                   {filteredItems.map((item, index) => (
-                    <motion.div key={item.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1], delay: index * 0.06 }} className="flex items-center justify-between gap-3 rounded-2xl px-2 py-2.5 transition hover:bg-[#F9FAFB]">
-                      <div className="flex min-w-0 items-center gap-3">
+                    <motion.div key={item.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1], delay: index * 0.06 }} className="flex items-center justify-between gap-2 rounded-2xl px-2 py-2.5 transition hover:bg-[#F9FAFB]">
+                      <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
                         {item.image || item.img ? (
-                          <img src={item.image || item.img} alt={item.name_es} className="h-10 w-10 shrink-0 rounded-full bg-neutral-100 object-cover" />
+                          <img src={item.image || item.img} alt={item.name_es} className="h-10 w-10 shrink-0 rounded-full bg-neutral-100 object-cover sm:h-12 sm:w-12" />
                         ) : (
-                          <div className="h-10 w-10 shrink-0 rounded-full bg-[#F3F4F6]" />
+                          <div className="h-10 w-10 shrink-0 rounded-full bg-[#F3F4F6] sm:h-12 sm:w-12" />
                         )}
-                        <div className="min-w-0">
-                          <p className="truncate text-sm font-bold text-[#111111]">{item.name_es}</p>
-                          <p className="text-[11px] text-neutral-500">
+                        <div className="min-w-0 flex-1">
+                          <p className="line-clamp-2 leading-tight text-xs font-bold text-[#111111] sm:text-sm">{item.name_es}</p>
+                          <p className="whitespace-nowrap truncate text-[11px] text-neutral-500">
                             ${Number(item.price || 0).toLocaleString("es-CL")} · {item.cat}
                           </p>
                         </div>
                       </div>
 
-                      <div className="flex shrink-0 items-center gap-2">
+                      <div className="flex shrink-0 items-center gap-1.5">
                         <motion.button
                           onClick={() => toggleAvailable(item)}
                           whileTap={{ scale: 0.92 }}
                           whileHover={{ scale: 1.04 }}
-                          className={`rounded-full px-3 py-1.5 text-[11px] font-bold transition ${
+                          className={`shrink-0 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-bold transition sm:px-3 sm:py-1.5 sm:text-xs ${
                             item.available ? "bg-[#ccff00]/30 text-[#111111]" : "bg-[#111111] text-white"
                           }`}
                         >
                           {item.available ? "Disponible" : "Agotado"}
                         </motion.button>
-                        <button onClick={() => onEditItem?.(item)} className="flex h-8 w-8 items-center justify-center rounded-full bg-[#F3F4F6] text-neutral-700 hover:bg-neutral-200" title="Editar">
+                        <button onClick={() => onEditItem?.(item)} className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#F3F4F6] text-neutral-700 hover:bg-neutral-200 sm:h-8 sm:w-8" title="Editar">
                           <Pencil size={14} />
                         </button>
-                        <button onClick={() => deleteItem(item.id)} className="flex h-8 w-8 items-center justify-center rounded-full bg-[#F3F4F6] text-neutral-500 hover:bg-red-100 hover:text-red-600" title="Eliminar">
+                        <button onClick={() => deleteItem(item.id)} className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#F3F4F6] text-neutral-500 hover:bg-red-100 hover:text-red-600 sm:h-8 sm:w-8" title="Eliminar">
                           <Trash2 size={14} />
                         </button>
                       </div>
