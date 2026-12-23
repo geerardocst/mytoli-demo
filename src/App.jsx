@@ -1,6 +1,8 @@
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
+  Heart,
+  Star,
   Search,
   Plus,
   Minus,
@@ -964,6 +966,10 @@ function ClientView({ localInfo, items, mesa }) {
   const [likesConteo, setLikesConteo] = useState({});
   const [top3Ids, setTop3Ids] = useState([]);
   const [likedHoy, setLikedHoy] = useState({});
+  const [likeToast, setLikeToast] = useState(false);
+  const likeToastTimeout = useRef(null);
+
+  useEffect(() => () => clearTimeout(likeToastTimeout.current), []);
 
   useEffect(() => {
     if (!localSlug) return;
@@ -1063,6 +1069,9 @@ function ClientView({ localInfo, items, mesa }) {
       ...prev,
       [platoId]: (prev[platoId] || 0) + 1,
     }));
+    setLikeToast(true);
+    clearTimeout(likeToastTimeout.current);
+    likeToastTimeout.current = setTimeout(() => setLikeToast(false), 2000);
 
     await registrarEvento(localSlug, platoId, "like");
   };
@@ -1305,24 +1314,40 @@ function ClientView({ localInfo, items, mesa }) {
                           MYTOLI
                         </span>
                       )}
+                      {top3Ids.includes(item.id) && (
+                        <span className="absolute top-2 left-2 inline-flex items-center gap-1 rounded-full bg-black/70 px-2.5 py-1 text-[10px] font-bold text-white shadow-sm backdrop-blur-md">
+                          <Star size={11} className="fill-[#F4A602] text-[#F4A602]" />
+                          Favorito
+                        </span>
+                      )}
                       {!item.available && (
-                        <span className="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-black/80 text-white text-[10px] font-bold">
+                        <span
+                          className={`absolute ${top3Ids.includes(item.id) ? "top-9" : "top-2"} left-2 px-2 py-0.5 rounded-full bg-black/80 text-white text-[10px] font-bold`}
+                        >
                           {t.soldOut}
                         </span>
                       )}
-                      <button
-                        type="button"
-                        onClick={(e) => handleLike(e, item.id)}
-                        className="absolute top-2 right-2 min-w-8 h-8 px-2 rounded-full bg-white/90 shadow-sm flex items-center justify-center gap-1 text-xs"
-                        aria-label={likedHoy[item.id] || yaDioLikeHoy(item.id) ? "Ya te gusta este plato" : "Me gusta este plato"}
-                      >
-                        <span>{likedHoy[item.id] || yaDioLikeHoy(item.id) ? "❤️" : "🤍"}</span>
-                        {(likesConteo[item.id] || 0) > 0 && (
-                          <span className="font-bold text-[#141414]">
-                            {likesConteo[item.id]}
-                          </span>
-                        )}
-                      </button>
+                      {item.image && (
+                        <motion.button
+                          type="button"
+                          onClick={(e) => handleLike(e, item.id)}
+                          whileTap={{ scale: 0.85 }}
+                          animate={likedHoy[item.id] ? { scale: [1, 1.22, 0.94, 1] } : { scale: 1 }}
+                          transition={{ duration: 0.32, ease: "easeOut" }}
+                          className="absolute top-2 right-2 min-h-8 rounded-full bg-white/90 px-2.5 shadow-md backdrop-blur-sm flex items-center justify-center gap-1.5 text-xs"
+                          aria-label={likedHoy[item.id] || yaDioLikeHoy(item.id) ? "Ya te gusta este plato" : "Me gusta este plato"}
+                        >
+                          <Heart
+                            size={15}
+                            className={likedHoy[item.id] || yaDioLikeHoy(item.id) ? "fill-rose-500 text-rose-500" : "text-gray-400"}
+                          />
+                          {(likesConteo[item.id] || 0) > 0 && (
+                            <span className="font-bold tabular-nums text-[#141414]">
+                              {likesConteo[item.id]}
+                            </span>
+                          )}
+                        </motion.button>
+                      )}
                     </div>
 
                     <div className="p-3 flex flex-col flex-1 justify-between">
@@ -1330,11 +1355,6 @@ function ClientView({ localInfo, items, mesa }) {
                         <p className="text-[10px] font-bold uppercase tracking-wider text-gray-400">
                           {item.cat || "MYTOLI"}
                         </p>
-                        {top3Ids.includes(item.id) && (
-                          <span className="inline-block mt-1 px-1.5 py-0.5 rounded-full bg-[#F7F2E8] text-[9px] font-bold text-[#8A6500]">
-                            ⭐ Favorito
-                          </span>
-                        )}
                         <h3 className="text-[15px] font-extrabold leading-snug line-clamp-2 mt-0.5 text-[#141414]">
                           {getName(item)}
                         </h3>
@@ -1344,6 +1364,28 @@ function ClientView({ localInfo, items, mesa }) {
                         <span className="text-sm font-black tabular-nums text-[#141414]">
                           {formatPrice(item.price, lang)}
                         </span>
+
+                        {!item.image && (
+                          <motion.button
+                            type="button"
+                            onClick={(e) => handleLike(e, item.id)}
+                            whileTap={{ scale: 0.85 }}
+                            animate={likedHoy[item.id] ? { scale: [1, 1.22, 0.94, 1] } : { scale: 1 }}
+                            transition={{ duration: 0.32, ease: "easeOut" }}
+                            className="min-h-8 rounded-full bg-white/90 px-2.5 shadow-sm flex items-center justify-center gap-1.5 text-xs"
+                            aria-label={likedHoy[item.id] || yaDioLikeHoy(item.id) ? "Ya te gusta este plato" : "Me gusta este plato"}
+                          >
+                            <Heart
+                              size={15}
+                              className={likedHoy[item.id] || yaDioLikeHoy(item.id) ? "fill-rose-500 text-rose-500" : "text-gray-400"}
+                            />
+                            {(likesConteo[item.id] || 0) > 0 && (
+                              <span className="font-bold tabular-nums text-[#141414]">
+                                {likesConteo[item.id]}
+                              </span>
+                            )}
+                          </motion.button>
+                        )}
 
                         <button
                           type="button"
@@ -1369,6 +1411,21 @@ function ClientView({ localInfo, items, mesa }) {
             </div>
           )}
         </section>
+
+        <AnimatePresence>
+          {likeToast && (
+            <motion.div
+              role="status"
+              initial={{ opacity: 0, y: 18, scale: 0.96 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 12, scale: 0.96 }}
+              transition={{ duration: 0.2 }}
+              className="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-full bg-[#141414]/95 px-4 py-3 text-center text-xs font-semibold text-white shadow-xl backdrop-blur-md"
+            >
+              ¡Gracias! Tu voto suma al favorito del mes
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         {/* MODAL DETALLE (FULL WIDTH + MINI CARRUSEL FOTO / VIDEO CORTO) */}
         <AnimatePresence>
