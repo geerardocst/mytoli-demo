@@ -16,9 +16,14 @@ import {
   Soup,
   Coffee,
   CakeSlice,
+  Mail,
+  Eye,
+  EyeOff,
+  LoaderCircle,
 } from "lucide-react";
 import { supabase } from "./supabaseClient";
 import AdminDashboard from "./AdminDashboard";
+import Input from "./components/motion/Input";
 import {
   registrarEvento,
   registrarSesion,
@@ -1759,6 +1764,11 @@ function AdminView({ localInfo, setLocalInfo, items, refresh }) {
   const [password, setPassword] = useState("");
   const [authError, setAuthError] = useState("");
   const [authLoading, setAuthLoading] = useState(true);
+  const [showPassword, setShowPassword] = useState(false);
+  const [loginSubmitting, setLoginSubmitting] = useState(false);
+  const emailError = email.length > 0 && !email.includes("@")
+    ? "Ingresa un correo válido."
+    : undefined;
 
   const setAdminAnalyticsFlag = useCallback((isAdmin) => {
     try {
@@ -1792,9 +1802,16 @@ function AdminView({ localInfo, setLocalInfo, items, refresh }) {
   const handleLogin = async (e) => {
     e.preventDefault();
     setAuthError("");
-    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-    if (error) setAuthError("Correo o contraseña incorrectos.");
-    else if (data.session) setAdminAnalyticsFlag(true);
+    if (emailError) return;
+
+    setLoginSubmitting(true);
+    try {
+      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+      if (error) setAuthError("Correo o contraseña incorrectos.");
+      else if (data.session) setAdminAnalyticsFlag(true);
+    } finally {
+      setLoginSubmitting(false);
+    }
   };
 
   const handleLogout = async () => {
@@ -1887,14 +1904,17 @@ function AdminView({ localInfo, setLocalInfo, items, refresh }) {
 
   if (!session) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#141414] px-4">
+      <div className="flex min-h-screen w-full items-center justify-center bg-[#09090B] px-4 py-8">
         <form
           onSubmit={handleLogin}
-          className="w-full max-w-sm bg-white rounded-2xl p-6 shadow-xl space-y-4"
+          className="w-full max-w-sm space-y-5 rounded-3xl border border-neutral-800 bg-[#141416] p-6 shadow-2xl sm:p-8"
         >
-          <div>
-            <h1 className="text-xl font-black text-[#141414]">Admin · My Toli</h1>
-            <p className="text-xs text-gray-500 mt-1">
+          <div className="mb-6 text-center">
+            <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-[#ccff00] shadow-[0_0_28px_rgba(204,255,0,0.12)]">
+              <img src="/logo-linaje.svg" alt="Linaje Studio" className="h-12 w-12 object-contain" />
+            </div>
+            <h1 className="text-2xl font-black tracking-tight text-white">Admin · My Toli</h1>
+            <p className="mt-2 text-sm leading-relaxed text-neutral-300">
               Ingresa con tu correo y contraseña para editar tu carta.
             </p>
           </div>
@@ -1903,28 +1923,51 @@ function AdminView({ localInfo, setLocalInfo, items, refresh }) {
               {authError}
             </p>
           )}
-          <input
+          <Input
+            label="Correo electrónico"
             type="email"
             required
+            name="email"
+            autoComplete="email"
             value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="admin@tulocal.cl"
-            className="w-full px-3 py-2.5 rounded-xl border border-gray-300 text-sm focus:outline-none focus:border-black"
+            onChange={setEmail}
+            placeholder="tu-correo@ejemplo.cl"
+            leftIcon={Mail}
+            error={emailError}
+            reserveErrorLine
           />
-          <input
-            type="password"
+          <Input
+            label="Contraseña"
+            type={showPassword ? "text" : "password"}
             required
+            name="password"
+            autoComplete="current-password"
             value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder="••••••••"
-            className="w-full px-3 py-2.5 rounded-xl border border-gray-300 text-sm focus:outline-none focus:border-black"
+            onChange={setPassword}
+            placeholder="Ingresa tu contraseña"
+            reserveErrorLine
+            rightIcon={(
+              <button
+                type="button"
+                onClick={() => setShowPassword((visible) => !visible)}
+                aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
+                className="pointer-events-auto flex h-8 w-8 items-center justify-center rounded-lg text-neutral-400 transition hover:bg-white/5 hover:text-[#ccff00]"
+              >
+                {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+              </button>
+            )}
           />
-          <button
+          <motion.button
             type="submit"
-            className="w-full py-3 rounded-xl bg-[#F4A602] text-[#141414] font-black text-sm hover:opacity-90 transition"
+            disabled={loginSubmitting || Boolean(emailError) || !email || !password}
+            whileTap={{ scale: 0.96 }}
+            whileHover={{ boxShadow: "0 0 22px rgba(204,255,0,0.24)" }}
+            transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+            className="glow-border mt-1 flex w-full items-center justify-center gap-2 rounded-xl bg-[#ccff00] py-3 text-sm font-black text-[#111111] transition hover:shadow-[0_0_22px_rgba(204,255,0,0.24)] disabled:cursor-not-allowed disabled:opacity-50"
           >
+            {loginSubmitting ? <LoaderCircle size={17} className="animate-spin" /> : null}
             Ingresar al panel
-          </button>
+          </motion.button>
         </form>
       </div>
     );
