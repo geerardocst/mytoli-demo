@@ -1,8 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, MotionConfig } from "framer-motion";
 import {
   Heart,
-  Star,
   Search,
   Plus,
   Minus,
@@ -27,8 +26,8 @@ import Input from "./components/motion/Input";
 import {
   registrarEvento,
   registrarSesion,
-  yaDioLikeHoy,
   marcarLikeLocal,
+  quitarLikeLocal,
   obtenerResumenLikes,
 } from "./analytics";
 
@@ -936,7 +935,7 @@ export default function App() {
     };
   }, []);
 
-  if (loading) {
+  if (loading && isAdminRoute) {
     return (
       <div className={`fixed inset-0 z-[100] flex min-h-screen flex-col items-center justify-center px-6 ${splashDarkMode ? "bg-[#0A0A0A] text-white" : "bg-[#F3F4F6] text-[#111111]"}`}>
         <motion.div
@@ -985,16 +984,18 @@ export default function App() {
     );
   }
 
-  return <ClientView localInfo={localInfo} items={items} mesa={mesa} />;
+  return <ClientView localInfo={localInfo} items={items} mesa={mesa} loading={loading} />;
 }
 
 /* ==================== VISTA CLIENTE (MY TOLI - EDITORIAL PRO) ==================== */
-function ClientView({ localInfo, items, mesa }) {
+function ClientView({ localInfo, items, mesa, loading = false }) {
   const localSlug = localInfo?.slug;
   const [lang, setLang] = useState("es");
   const [activeCat, setActiveCat] = useState("popular");
   const [activeTag, setActiveTag] = useState("all");
   const [query, setQuery] = useState("");
+  const [headerScrolled, setHeaderScrolled] = useState(false);
+  const [isDark, setIsDark] = useState(() => typeof window !== "undefined" && window.matchMedia("(prefers-color-scheme: dark)").matches);
   const [selectedItem, setSelectedItem] = useState(null);
   const [mediaSlide, setMediaSlide] = useState(0);
   const [cart, setCart] = useState({});
@@ -1008,12 +1009,32 @@ function ClientView({ localInfo, items, mesa }) {
   });
   const [localStarCounts, setLocalStarCounts] = useState({});
   const [likesConteo, setLikesConteo] = useState({});
-  const [top3Ids, setTop3Ids] = useState([]);
-  const [likedHoy, setLikedHoy] = useState({});
-  const [likeToast, setLikeToast] = useState(false);
+  const [likedIds, setLikedIds] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem("liked_items_mytoli") || "[]").map(String);
+    } catch {
+      return [];
+    }
+  });
+  const [likeToast, setLikeToast] = useState(null);
+  const [likeAnimatingId, setLikeAnimatingId] = useState(null);
   const likeToastTimeout = useRef(null);
+  const productsRef = useRef(null);
 
   useEffect(() => () => clearTimeout(likeToastTimeout.current), []);
+
+  useEffect(() => {
+    const handleScroll = () => setHeaderScrolled(window.scrollY > 12);
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
+
+  useEffect(() => {
+    const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
+    const updateTheme = (event) => setIsDark(event.matches);
+    mediaQuery.addEventListener?.("change", updateTheme);
+    return () => mediaQuery.removeEventListener?.("change", updateTheme);
+  }, []);
 
   useEffect(() => {
     registrarSesion(LOCAL_SLUG);
@@ -1022,39 +1043,31 @@ function ClientView({ localInfo, items, mesa }) {
   useEffect(() => {
     if (!localSlug) return;
 
-    obtenerResumenLikes(localSlug).then(({ conteo, top3Ids: resumenTop3 }) => {
+    obtenerResumenLikes(localSlug).then(({ conteo }) => {
       setLikesConteo(conteo);
-      setTop3Ids(resumenTop3);
     });
   }, [localSlug]);
 
   const t = UI[lang];
-  const brand = localInfo.accent || "#F4A602";
-  const dark = "#141414";
-  const cream = "#F7F2E8";
+  const brand = "#ccff00";
+  const dark = isDark ? "#09090B" : "#111111";
+  const cream = isDark ? "#09090B" : "#F7F8FA";
 
-  const getName = (item) =>
+  const getName = useCallback((item) =>
     (lang === "en" && item.name_en) ||
     (lang === "pt" && item.name_pt) ||
-    item.name_es;
+    item.name_es, [lang]);
 
-  const getDesc = (item) =>
+  const getDesc = useCallback((item) =>
     (lang === "en" && item.desc_en) ||
     (lang === "pt" && item.desc_pt) ||
-    item.desc_es;
-
-  const moodTags = [
-    { id: "all", es: "Para ti", en: "For You", pt: "Para você" },
-    { id: "chilena", es: "Chilena", en: "Chilean", pt: "Chilena" },
-    { id: "vegetarianos", es: "Veggie", en: "Veggie", pt: "Veggie" },
-    { id: "empanadas", es: "Horno", en: "Baked", pt: "Assadas" },
-    { id: "ensaladas", es: "Livianos", en: "Light", pt: "Leves" },
-  ];
+    item.desc_es, [lang]);
 
   const filteredItems = useMemo(() => {
     return items.filter((item) => {
-      const matchCat =
-        activeCat === "all"
+      const matchCat = activeCat === "favorites"
+        ? likedIds.includes(String(item.id))
+        : activeCat === "all"
           ? true
           : activeCat === "popular"
           ? item.featured
@@ -1067,7 +1080,31 @@ function ClientView({ localInfo, items, mesa }) {
         getDesc(item).toLowerCase().includes(q);
       return matchCat && matchTag && matchQ;
     });
-  }, [items, activeCat, activeTag, query, lang]);
+  }, [items, activeCat, activeTag, query, likedIds, getName, getDesc]);
+
+  const heroItems = useMemo(() => {
+    const candidates = [...items]
+      .filter((item) => item.available !== false)
+      .sort((a, b) => {
+        const likeDifference = (likesConteo[b.id] || 0) - (likesConteo[a.id] || 0);
+        return likeDifference || Number(Boolean(b.featured)) - Number(Boolean(a.featured));
+      });
+    const selected = candidates.filter((item) => item.featured || (likesConteo[item.id] || 0) > 0).slice(0, 3);
+    return (selected.length ? selected : candidates).slice(0, 3);
+  }, [items, likesConteo]);
+
+  const recommendedIds = useMemo(() => {
+    const byCategory = new Map();
+    items.forEach((item) => {
+      if (item.available === false) return;
+      const category = item.cat || "MYTOLI";
+      const previous = byCategory.get(category);
+      const itemScore = (likesConteo[item.id] || 0) + (item.featured ? 1 : 0);
+      const previousScore = previous ? (likesConteo[previous.id] || 0) + (previous.featured ? 1 : 0) : -1;
+      if (!previous || itemScore > previousScore) byCategory.set(category, item);
+    });
+    return new Set(Array.from(byCategory.values(), (item) => String(item.id)));
+  }, [items, likesConteo]);
 
   const cartEntries = useMemo(() => {
     return Object.entries(cart)
@@ -1107,21 +1144,58 @@ function ClientView({ localInfo, items, mesa }) {
     await supabase.from("platos").update({ stars: nextStars }).eq("id", item.id);
   };
 
-  const handleLike = async (e, platoId) => {
+  const handleLike = (e, item) => {
     e.stopPropagation();
-    if (yaDioLikeHoy(platoId) || likedHoy[platoId]) return;
+    const id = String(item.id);
+    const wasLiked = likedIds.includes(id);
+    const nextLikedIds = wasLiked
+      ? likedIds.filter((likedId) => likedId !== id)
+      : [...likedIds, id];
 
-    marcarLikeLocal(platoId);
-    setLikedHoy((prev) => ({ ...prev, [platoId]: true }));
-    setLikesConteo((prev) => ({
-      ...prev,
-      [platoId]: (prev[platoId] || 0) + 1,
+    setLikedIds(nextLikedIds);
+    try {
+      localStorage.setItem("liked_items_mytoli", JSON.stringify(nextLikedIds));
+    } catch {
+      // El cambio visual sigue funcionando si el navegador bloquea localStorage.
+    }
+
+    setLikesConteo((current) => ({
+      ...current,
+      [item.id]: Math.max(0, (current[item.id] || 0) + (wasLiked ? -1 : 1)),
     }));
-    setLikeToast(true);
-    clearTimeout(likeToastTimeout.current);
-    likeToastTimeout.current = setTimeout(() => setLikeToast(false), 2000);
+    if (wasLiked) {
+      quitarLikeLocal(item.id);
+      registrarEvento(localSlug, item.id, "unlike");
+      setLikeToast(null);
+      clearTimeout(likeToastTimeout.current);
+      return;
+    }
 
-    await registrarEvento(localSlug, platoId, "like");
+    marcarLikeLocal(item.id);
+    setLikeAnimatingId(id);
+    setTimeout(() => setLikeAnimatingId(null), 300);
+    navigator.vibrate?.(10);
+    setLikeToast({ itemId: item.id, name: getName(item) });
+    clearTimeout(likeToastTimeout.current);
+    likeToastTimeout.current = setTimeout(() => setLikeToast(null), 4000);
+    registrarEvento(localSlug, item.id, "like");
+  };
+
+  const undoLike = () => {
+    if (!likeToast) return;
+    const item = items.find((dish) => String(dish.id) === String(likeToast.itemId));
+    if (item) handleLike({ stopPropagation() {} }, item);
+    clearTimeout(likeToastTimeout.current);
+    setLikeToast(null);
+  };
+
+  const showAlternatives = (item) => {
+    const alternative = items.find((dish) => dish.available !== false && dish.cat === item.cat)
+      || items.find((dish) => dish.available !== false);
+    setQuery("");
+    setActiveTag("all");
+    setActiveCat(alternative?.cat || "all");
+    requestAnimationFrame(() => productsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
   };
 
   const catIcons = {
@@ -1136,6 +1210,7 @@ function ClientView({ localInfo, items, mesa }) {
   };
 
   const categories = [
+    { id: "favorites", label: lang === "en" ? "❤️ Your favorites" : lang === "pt" ? "❤️ Seus favoritos" : "❤️ Tus favoritos" },
     { id: "popular", label: t.popular },
     { id: "all", label: t.all },
     ...INITIAL_CATEGORIES.filter((c) => c.id !== "destacados").map((c) => ({
@@ -1148,331 +1223,144 @@ function ClientView({ localInfo, items, mesa }) {
     categories.find((c) => c.id === activeCat)?.label || t.all;
 
   return (
-    <div
-      className="min-h-screen font-sans"
-      style={{ backgroundColor: cream, color: dark }}
-    >
-      <div
-        className="mx-auto max-w-md min-h-screen pb-24 shadow-xl"
-        style={{ backgroundColor: cream }}
-      >
-        {/* HEADER: BANDERAS A LA IZQUIERDA | SOLO LOGO AL CENTRO | BOLSA A LA DERECHA */}
-        <header
-          className="sticky top-0 z-20 px-4 py-3 flex items-center justify-between"
-          style={{ backgroundColor: cream }}
-        >
-          <div className="flex items-center gap-1.5 w-24">
-            {FLAGS.map((f) => (
-              <button
-                key={f.code}
-                onClick={() => setLang(f.code)}
-                className={`w-6 h-6 rounded-full overflow-hidden border-2 transition ${
-                  lang === f.code
-                    ? "border-[#F4A602] scale-110 shadow-sm"
-                    : "border-black/15 opacity-55 hover:opacity-100"
-                }`}
-                title={f.label}
-              >
-                <img
-                  src={f.img}
-                  alt={f.label}
-                  className="w-full h-full object-cover"
-                />
-              </button>
-            ))}
-          </div>
-
-          <div className="flex justify-center flex-1">
-            <img
+    <MotionConfig reducedMotion="user">
+    <div className={`min-h-screen w-full font-sans transition-colors ${isDark ? "bg-[#09090B] text-white" : "bg-[#F7F8FA] text-[#111111]"}`}>
+      <div className={`mx-auto min-h-screen max-w-xl pb-24 shadow-xl ${isDark ? "bg-[#09090B]" : "bg-[#F7F8FA]"}`}>
+        <header className={`sticky top-0 z-30 h-[104px] border-b px-4 backdrop-blur-md transition-colors ${isDark ? "border-white/10 bg-[#09090B]/90" : "border-black/5 bg-white/90"}`}>
+          <div className="flex h-14 items-center justify-between gap-3">
+            <motion.img
               src="/logo-mytoli.png"
               alt="My Toli"
-              className="h-11 w-auto object-contain"
-              onError={(e) => {
-                e.currentTarget.style.display = "none";
-              }}
+              animate={{ height: headerScrolled ? 34 : 42 }}
+              transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+              className="w-auto object-contain"
+              onError={(event) => { event.currentTarget.style.display = "none"; }}
             />
-          </div>
-
-          <div className="flex justify-end w-24">
-            <button
-              onClick={() => setShowNote(true)}
-              className="relative w-10 h-10 rounded-full flex items-center justify-center border border-black/10 bg-white shadow-sm"
-              aria-label={t.noteTitle}
-            >
-              <ShoppingBag className="w-4 h-4" style={{ color: dark }} />
-              {cartCount > 0 && (
-                <span
-                  className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-black text-[#141414] flex items-center justify-center shadow-sm"
-                  style={{ backgroundColor: brand }}
-                >
-                  {cartCount}
-                </span>
-              )}
+            <div className={`flex items-center rounded-full p-1 ${isDark ? "bg-white/10" : "bg-neutral-100"}`} aria-label="Seleccionar idioma">
+              {FLAGS.map((flag) => (
+                <button key={flag.code} type="button" onClick={() => setLang(flag.code)} className={`min-h-8 min-w-9 rounded-full px-2 text-[10px] font-black transition ${lang === flag.code ? "bg-[#ccff00] text-[#111111] shadow-sm" : isDark ? "text-neutral-300" : "text-neutral-500"}`} aria-pressed={lang === flag.code}>
+                  {flag.label}
+                </button>
+              ))}
+            </div>
+            <button type="button" onClick={() => setShowNote(true)} className={`relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full border ${isDark ? "border-white/10 bg-white/5" : "border-black/10 bg-white"}`} aria-label={t.noteTitle}>
+              <ShoppingBag size={17} />
+              {cartCount > 0 && <span className="absolute -right-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[#ccff00] px-1 text-[10px] font-black text-[#111111]">{cartCount}</span>}
             </button>
+          </div>
+          <div className={`flex h-9 items-center gap-2 rounded-xl border px-3 transition-colors focus-within:border-[#ccff00] ${isDark ? "border-white/10 bg-white/5" : "border-black/10 bg-[#F7F8FA]"}`}>
+            <Search size={16} className="shrink-0 opacity-50" />
+            <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t.search} className="w-full bg-transparent text-xs outline-none placeholder:text-neutral-400" />
+            {query && <button type="button" onClick={() => setQuery("")} className="flex h-7 w-7 items-center justify-center opacity-60" aria-label="Limpiar búsqueda"><X size={14} /></button>}
           </div>
         </header>
 
-        {/* BARRA DE CATEGORÍAS CON ÍCONOS */}
-        <nav
-          className="sticky top-[68px] z-20 shadow-md"
-          style={{ backgroundColor: dark }}
-        >
-          <div className="flex items-stretch justify-between overflow-x-auto px-2">
-            {categories.map((pill) => {
-              const active = activeCat === pill.id;
-              const Icon = catIcons[pill.id] || UtensilsCrossed;
+        <nav className={`sticky top-[104px] z-20 border-b backdrop-blur-md ${isDark ? "border-white/10 bg-[#09090B]/90" : "border-black/5 bg-white/90"}`} aria-label={lang === "en" ? "Menu categories" : lang === "pt" ? "Categorias do menu" : "Categorías del menú"}>
+          <div className="no-scrollbar flex items-center gap-1 overflow-x-auto px-2">
+            {categories.map((category) => {
+              const active = activeCat === category.id;
+              const Icon = catIcons[category.id] || Heart;
               return (
-                <button
-                  key={pill.id}
-                  onClick={() => {
-                    setActiveCat(pill.id);
-                    setActiveTag("all");
-                  }}
-                  className={`relative flex flex-col items-center justify-center gap-1 px-3 py-3 min-w-[68px] shrink-0 transition ${
-                    active ? "text-[#F4A602]" : "text-white/65 hover:text-white"
-                  }`}
-                >
-                  <Icon className="w-5 h-5 stroke-[1.75]" />
-                  <span className="text-[11px] font-semibold leading-none whitespace-nowrap">
-                    {pill.label}
-                  </span>
-                  {active && (
-                    <motion.span
-                      layoutId="activeCatBar"
-                      transition={{ type: "spring", stiffness: 500, damping: 35 }}
-                      className="absolute left-2 right-2 bottom-0 h-[3px] rounded-t-full"
-                      style={{ backgroundColor: brand }}
-                    />
-                  )}
+                <button key={category.id} type="button" onClick={() => { setActiveCat(category.id); setActiveTag("all"); }} className={`relative flex min-h-12 shrink-0 items-center gap-1.5 whitespace-nowrap px-3 text-[11px] font-bold transition-colors ${active ? isDark ? "text-white" : "text-[#111111]" : isDark ? "text-neutral-400" : "text-neutral-500"}`}>
+                  {category.id === "favorites" ? <Heart size={14} className={active ? "fill-[#ccff00] text-[#ccff00]" : ""} /> : <Icon size={14} />}
+                  {category.label}
+                  {active && <motion.span layoutId="client-active-category" transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }} className="absolute inset-x-2 bottom-0 h-[3px] rounded-t-full bg-[#ccff00]" />}
                 </button>
               );
             })}
           </div>
         </nav>
 
-        {/* TÍTULO DE SECCIÓN (ENTRE LA BARRA NEGRA Y LAS CÁPSULAS) */}
-        <section className="px-4 pt-4 pb-1 flex items-baseline justify-between">
-          <h1
-            className="text-2xl font-serif font-bold tracking-tight"
-            style={{ color: "#141414" }}
-          >
-            {activeCategoryLabel}
-          </h1>
-          {mesa && (
-            <span className="text-[11px] font-bold uppercase tracking-widest text-[#141414]/60">
-              {t.table} {mesa}
-            </span>
-          )}
-        </section>
-
-        {/* CÁPSULAS SECUNDARIAS POR CONCEPTO (UNA SOLA FILA) */}
-        <section className="pt-2 pb-3">
-          <div className="flex items-center gap-2 overflow-x-auto px-4 pb-1">
-            {moodTags.map((tag) => {
-              const active = activeTag === tag.id;
-              return (
-                <button
-                  key={tag.id}
-                  onClick={() => {
-                    setActiveTag(tag.id);
-                    if (tag.id !== "all") setActiveCat("all");
-                  }}
-                  className={`px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap shrink-0 transition ${
-                    active
-                      ? "bg-[#141414] text-[#F4A602]"
-                      : "bg-black/5 text-[#141414]/75 hover:bg-black/10"
-                  }`}
-                >
-                  {tag[lang] || tag.es}
-                </button>
-              );
-            })}
-          </div>
-        </section>
-
-        {/* BUSCADOR DISCRETO */}
-        <section className="px-4 pb-3">
-          <div className="flex items-center gap-2 bg-white/85 border border-black/10 rounded-xl px-3 py-2">
-            <Search className="w-4 h-4 opacity-45 shrink-0" />
-            <input
-              type="text"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder={t.search}
-              className="w-full bg-transparent text-xs outline-none placeholder:text-gray-400"
-            />
-            {query && (
-              <button onClick={() => setQuery("")} className="opacity-50">
-                <X className="w-3.5 h-3.5" />
-              </button>
-            )}
-          </div>
-        </section>
-
-        {/* BANNER PROMOCIONAL */}
-        <section className="px-4 pb-4">
-          <div className="rounded-2xl overflow-hidden border border-black/10 shadow-sm">
-            <img
-              src="/banner-mytoli.jpg"
-              alt="Promoción My Toli"
-              className="w-full h-32 object-cover"
-              onError={(e) => {
-                e.currentTarget.style.display = "none";
-              }}
-            />
-          </div>
-        </section>
-
-        {/* CARDS INICIO ESTILO "FOR YOU" */}
-        <section className="px-4">
-          {filteredItems.length === 0 ? (
-            <p className="text-center text-sm opacity-60 py-12">{t.noResults}</p>
-          ) : (
-            <div className="grid grid-cols-2 gap-3.5">
-              {filteredItems.map((item) => {
-                const isStarred = starredIds.includes(item.id);
-                const votes = localStarCounts[item.id] ?? item.stars ?? 0;
-                const rating = Math.min(5.0, 4.3 + votes * 0.05);
-
-                return (
-                  <motion.article
-                    key={item.id}
-                    initial={{ opacity: 0, y: 12 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    whileTap={{ scale: 0.96 }}
-                    transition={{ duration: 0.18 }}
-                    onClick={() => {
-                      registrarEvento(localSlug, item.id, "vista");
-                      setSelectedItem(item);
-                      setMediaSlide(0);
-                    }}
-                    className={`bg-white rounded-2xl overflow-hidden shadow-sm border border-black/5 flex flex-col cursor-pointer ${
-                      !item.available ? "opacity-55" : ""
-                    }`}
-                  >
-                    <div className="relative h-32 w-full bg-[#ECE5D8] flex items-center justify-center overflow-hidden">
-                      {item.image ? (
-                        <img
-                          src={item.image}
-                          alt={getName(item)}
-                          className="w-full h-full object-cover"
-                        />
-                      ) : (
-                        <span className="text-xs font-black tracking-widest text-black/30">
-                          MYTOLI
-                        </span>
-                      )}
-                      {top3Ids.includes(item.id) && (
-                        <span className="absolute top-2 left-2 inline-flex items-center gap-1 rounded-full bg-black/70 px-2.5 py-1 text-[10px] font-bold text-white shadow-sm backdrop-blur-md">
-                          <Star size={11} className="fill-[#F4A602] text-[#F4A602]" />
-                          Favorito
-                        </span>
-                      )}
-                      {!item.available && (
-                        <span
-                          className={`absolute ${top3Ids.includes(item.id) ? "top-9" : "top-2"} left-2 px-2 py-0.5 rounded-full bg-black/80 text-white text-[10px] font-bold`}
-                        >
-                          {t.soldOut}
-                        </span>
-                      )}
-                      {item.image && (
-                        <motion.button
-                          type="button"
-                          onClick={(e) => handleLike(e, item.id)}
-                          whileTap={{ scale: 0.85 }}
-                          animate={likedHoy[item.id] ? { scale: [1, 1.22, 0.94, 1] } : { scale: 1 }}
-                          transition={{ duration: 0.32, ease: "easeOut" }}
-                          className="absolute top-2 right-2 min-h-8 rounded-full bg-white/90 px-2.5 shadow-md backdrop-blur-sm flex items-center justify-center gap-1.5 text-xs"
-                          aria-label={likedHoy[item.id] || yaDioLikeHoy(item.id) ? "Ya te gusta este plato" : "Me gusta este plato"}
-                        >
-                          <Heart
-                            size={15}
-                            className={likedHoy[item.id] || yaDioLikeHoy(item.id) ? "fill-rose-500 text-rose-500" : "text-gray-400"}
-                          />
-                          {(likesConteo[item.id] || 0) > 0 && (
-                            <span className="font-bold tabular-nums text-[#141414]">
-                              {likesConteo[item.id]}
-                            </span>
-                          )}
-                        </motion.button>
-                      )}
-                    </div>
-
-                    <div className="p-3 flex flex-col flex-1 justify-between">
-                      <div>
-                        <p className="text-[10px] font-bold uppercase tracking-wider text-gray-400">
-                          {item.cat || "MYTOLI"}
-                        </p>
-                        <h3 className="text-[15px] font-extrabold leading-snug line-clamp-2 mt-0.5 text-[#141414]">
-                          {getName(item)}
-                        </h3>
-                      </div>
-
-                      <div className="flex items-center justify-between mt-3">
-                        <span className="text-sm font-black tabular-nums text-[#141414]">
-                          {formatPrice(item.price, lang)}
-                        </span>
-
-                        {!item.image && (
-                          <motion.button
-                            type="button"
-                            onClick={(e) => handleLike(e, item.id)}
-                            whileTap={{ scale: 0.85 }}
-                            animate={likedHoy[item.id] ? { scale: [1, 1.22, 0.94, 1] } : { scale: 1 }}
-                            transition={{ duration: 0.32, ease: "easeOut" }}
-                            className="min-h-8 rounded-full bg-white/90 px-2.5 shadow-sm flex items-center justify-center gap-1.5 text-xs"
-                            aria-label={likedHoy[item.id] || yaDioLikeHoy(item.id) ? "Ya te gusta este plato" : "Me gusta este plato"}
-                          >
-                            <Heart
-                              size={15}
-                              className={likedHoy[item.id] || yaDioLikeHoy(item.id) ? "fill-rose-500 text-rose-500" : "text-gray-400"}
-                            />
-                            {(likesConteo[item.id] || 0) > 0 && (
-                              <span className="font-bold tabular-nums text-[#141414]">
-                                {likesConteo[item.id]}
-                              </span>
-                            )}
-                          </motion.button>
-                        )}
-
-                        <button
-                          type="button"
-                          onClick={(e) => handleStar(e, item)}
-                          className="rounded-full bg-[#F7F2E8] flex items-center justify-center gap-0.5 px-2 py-1"
-                          title="Recomendar plato"
-                        >
-                          <span
-                            className="text-sm leading-none"
-                            style={{ color: isStarred ? brand : "#9CA3AF" }}
-                          >
-                            {isStarred ? "★" : "☆"}
-                          </span>
-                          <span className="text-[10px] font-bold text-[#141414]">
-                            {rating.toFixed(1)}
-                          </span>
-                        </button>
-                      </div>
-                    </div>
-                  </motion.article>
-                );
-              })}
+        <main>
+          <section className="px-4 pt-5" aria-label={lang === "en" ? "Today's favorites" : lang === "pt" ? "Favoritos de hoje" : "Favoritos de hoy"}>
+            <div className="mb-3 flex items-end justify-between gap-2">
+              <div>
+                <p className={`text-[10px] font-black uppercase tracking-[0.18em] ${isDark ? "text-[#ccff00]" : "text-neutral-500"}`}>{localInfo?.nombre || "My Toli"}</p>
+                <h1 className={`mt-1 text-xl font-black tracking-tight ${isDark ? "text-white" : "text-[#111111]"}`}>{lang === "en" ? "Today's favorites" : lang === "pt" ? "Favoritos de hoje" : "Favoritos de hoy"}</h1>
+              </div>
+              {mesa && <span className={`whitespace-nowrap text-[10px] font-bold uppercase tracking-wider ${isDark ? "text-neutral-400" : "text-neutral-500"}`}>{t.table} {mesa}</span>}
             </div>
-          )}
-        </section>
+            <div className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2">
+              {loading ? Array.from({ length: 2 }, (_, index) => <div key={index} className={`h-36 w-[82%] shrink-0 snap-start animate-pulse rounded-2xl ${isDark ? "bg-white/10" : "bg-neutral-200"}`} />) : heroItems.map((item) => (
+                <motion.button key={item.id} type="button" whileTap={{ scale: 0.98 }} onClick={() => { registrarEvento(localSlug, item.id, "vista"); setSelectedItem(item); setMediaSlide(0); }} className="relative h-36 w-[82%] shrink-0 snap-start overflow-hidden rounded-2xl bg-neutral-200 text-left shadow-md">
+                  {item.image && <img src={item.image} alt={getName(item)} loading="eager" fetchPriority="high" className="absolute inset-0 h-full w-full object-cover" />}
+                  <span className="absolute inset-0 bg-gradient-to-r from-black/75 via-black/25 to-transparent" />
+                  <span className="absolute bottom-3 left-4 right-3">
+                    <span className="mb-1 inline-flex items-center gap-1 rounded-full bg-[#ccff00] px-2 py-0.5 text-[9px] font-black text-[#111111]"><Heart size={10} className="fill-current" /> {likesConteo[item.id] || 0} {lang === "en" ? "likes" : lang === "pt" ? "curtidas" : "likes"}</span>
+                    <span className="block line-clamp-2 text-base font-black leading-tight text-white">{getName(item)}</span>
+                  </span>
+                </motion.button>
+              ))}
+            </div>
+          </section>
+
+          <section className="px-4 pb-3 pt-4">
+            <div className="flex items-end justify-between gap-2">
+              <div>
+                <p className={`text-[10px] font-bold uppercase tracking-widest ${isDark ? "text-neutral-400" : "text-neutral-500"}`}>{lang === "en" ? "Explore" : lang === "pt" ? "Explore" : "Explora"}</p>
+                <h2 className={`mt-1 text-lg font-black ${isDark ? "text-white" : "text-[#111111]"}`}>{activeCategoryLabel}</h2>
+              </div>
+              <span className={`whitespace-nowrap pb-0.5 text-[10px] font-semibold ${isDark ? "text-neutral-400" : "text-neutral-500"}`}>{filteredItems.length} {lang === "en" ? "dishes" : lang === "pt" ? "pratos" : "platos"}</span>
+            </div>
+          </section>
+
+          <section ref={productsRef} className="scroll-mt-40 px-4 pb-8" aria-label={activeCategoryLabel}>
+            {loading ? (
+              <div className="grid grid-cols-2 gap-3">
+                {Array.from({ length: 6 }, (_, index) => <div key={index} className={`overflow-hidden rounded-2xl ${isDark ? "bg-[#141416]" : "bg-white"}`}><div className={`aspect-[4/5] animate-pulse ${isDark ? "bg-white/10" : "bg-neutral-200"}`} /><div className="space-y-2 p-3"><div className={`h-3 w-4/5 animate-pulse rounded ${isDark ? "bg-white/10" : "bg-neutral-200"}`} /><div className={`h-3 w-2/5 animate-pulse rounded ${isDark ? "bg-white/10" : "bg-neutral-200"}`} /></div></div>)}
+              </div>
+            ) : filteredItems.length === 0 ? (
+              <div className={`rounded-3xl border px-5 py-10 text-center ${isDark ? "border-white/10 bg-[#141416]" : "border-black/5 bg-white"}`}>
+                <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-[#ccff00]/20 text-[#111111]"><Search size={20} /></div>
+                <p className={`text-sm font-bold ${isDark ? "text-white" : "text-[#111111]"}`}>{activeCat === "favorites" ? (lang === "en" ? "No favorites saved yet" : lang === "pt" ? "Você ainda não salvou favoritos" : "Aún no tienes favoritos guardados") : t.noResults}</p>
+                <p className={`mt-1 text-xs ${isDark ? "text-neutral-400" : "text-neutral-500"}`}>{lang === "en" ? "Browse the full menu and save dishes you love." : lang === "pt" ? "Veja o cardápio e salve os pratos que você gosta." : "Explora la carta y guarda los platos que más te gustan."}</p>
+                <button type="button" onClick={() => { setActiveCat("all"); setActiveTag("all"); setQuery(""); }} className="mt-4 rounded-full bg-[#ccff00] px-4 py-2.5 text-xs font-black text-[#111111]">{lang === "en" ? "View full menu" : lang === "pt" ? "Ver cardápio completo" : "Ver toda la carta"}</button>
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 gap-3">
+                {filteredItems.map((item, index) => {
+                  const id = String(item.id);
+                  const isStarred = starredIds.includes(item.id);
+                  const isLiked = likedIds.includes(id);
+                  const isAvailable = item.available !== false;
+                  const votes = localStarCounts[item.id] ?? item.stars ?? 0;
+                  const rating = Math.min(5, 4.3 + votes * 0.05);
+                  const animateOnEntry = index < 4;
+                  return (
+                    <motion.article key={item.id} initial={animateOnEntry ? { opacity: 0, y: 10 } : false} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1], delay: animateOnEntry ? index * 0.04 : 0 }} onClick={() => { registrarEvento(localSlug, item.id, "vista"); if (!isAvailable) registrarEvento(localSlug, item.id, "out_of_stock_view"); setSelectedItem(item); setMediaSlide(0); }} className={`overflow-hidden rounded-2xl border shadow-sm ${isDark ? "border-white/10 bg-[#141416]" : "border-black/5 bg-white"}`}>
+                      <div className="relative aspect-[4/5] overflow-hidden bg-neutral-200">
+                        {item.image ? <img src={item.image} alt={getName(item)} loading="lazy" className={`h-full w-full object-cover ${isAvailable ? "" : "grayscale opacity-60"}`} /> : <div className={`flex h-full w-full items-center justify-center text-xs font-black tracking-widest ${isDark ? "bg-neutral-800 text-neutral-500" : "bg-neutral-200 text-neutral-500"}`}>MYTOLI</div>}
+                        {recommendedIds.has(id) && <span className="absolute left-2 top-2 rounded-full bg-[#ccff00] px-2 py-1 text-[9px] font-black text-[#111111]">{lang === "en" ? "Recommended" : lang === "pt" ? "Recomendado" : "Recomendado"}</span>}
+                        {!isAvailable && <span className="absolute bottom-2 left-2 rounded-full bg-black/80 px-2 py-1 text-[9px] font-black text-white">{lang === "en" ? "Sold out today" : lang === "pt" ? "Esgotado hoje" : "Agotado hoy"}</span>}
+                        <motion.button type="button" onClick={(event) => handleLike(event, item)} whileTap={{ scale: 0.92 }} animate={likeAnimatingId === id ? { scale: [1, 1.15, 1] } : { scale: 1 }} transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }} className={`absolute right-2 top-2 flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full px-2.5 shadow-md backdrop-blur-md ${isLiked ? "bg-[#ccff00] text-[#111111]" : "bg-white/95 text-[#111111]"}`} aria-label={isLiked ? (lang === "en" ? "Unlike dish" : "Quitar de tus favoritos") : (lang === "en" ? "Like dish" : "Agregar a tus favoritos")} aria-pressed={isLiked}>
+                          <Heart size={17} className={isLiked ? "fill-current" : ""} />
+                          <span className="text-xs font-black tabular-nums">{likesConteo[item.id] || 0}</span>
+                        </motion.button>
+                      </div>
+                      <div className="p-3">
+                        <div className="flex items-start justify-between gap-1.5">
+                          <h3 className={`line-clamp-2 min-h-10 flex-1 text-sm font-extrabold leading-tight ${isDark ? "text-white" : "text-[#111111]"}`}>{getName(item)}</h3>
+                          <span className={`shrink-0 whitespace-nowrap text-xs font-black tabular-nums ${isDark ? "text-white" : "text-[#111111]"}`}>{formatPrice(item.price, lang)}</span>
+                        </div>
+                        <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                          <span className={`max-w-full truncate rounded-full px-2 py-1 text-[9px] font-bold uppercase tracking-wide ${isDark ? "bg-white/10 text-neutral-300" : "bg-neutral-100 text-neutral-600"}`}>{item.cat || "MYTOLI"}</span>
+                          {isStarred && <span className="rounded-full bg-[#ccff00]/25 px-2 py-1 text-[9px] font-bold text-[#111111]">★ {rating.toFixed(1)}</span>}
+                        </div>
+                        {!isAvailable && <button type="button" onClick={(event) => { event.stopPropagation(); registrarEvento(localSlug, item.id, "agotado"); showAlternatives(item); }} className="mt-2 w-full rounded-full bg-black px-2.5 py-2 text-[10px] font-bold text-white">{lang === "en" ? "See alternatives" : lang === "pt" ? "Ver alternativas" : "Ver alternativas"}</button>}
+                      </div>
+                    </motion.article>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+        </main>
 
         <AnimatePresence>
-          {likeToast && (
-            <motion.div
-              role="status"
-              initial={{ opacity: 0, y: 18, scale: 0.96 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 12, scale: 0.96 }}
-              transition={{ duration: 0.2 }}
-              className="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-full bg-[#141414]/95 px-4 py-3 text-center text-xs font-semibold text-white shadow-xl backdrop-blur-md"
-            >
-              ¡Gracias! Tu voto suma al favorito del mes
-            </motion.div>
-          )}
+          {likeToast && <motion.div role="status" initial={{ opacity: 0, y: 16, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 10, scale: 0.96 }} transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }} className={`fixed bottom-5 left-1/2 z-50 flex w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 items-center justify-between gap-4 rounded-2xl px-4 py-3 text-xs font-semibold shadow-xl backdrop-blur-md ${isDark ? "bg-[#1b1b1e]/95 text-white" : "bg-[#111111]/95 text-white"}`}>
+            <span className="min-w-0 truncate">Te gustó {likeToast.name}</span>
+            <button type="button" onClick={undoLike} className="shrink-0 whitespace-nowrap font-black text-[#ccff00]">Deshacer</button>
+          </motion.div>}
         </AnimatePresence>
 
         {/* MODAL DETALLE (FULL WIDTH + MINI CARRUSEL FOTO / VIDEO CORTO) */}
@@ -1751,6 +1639,7 @@ function ClientView({ localInfo, items, mesa }) {
         </AnimatePresence>
       </div>
     </div>
+    </MotionConfig>
   );
 }
 

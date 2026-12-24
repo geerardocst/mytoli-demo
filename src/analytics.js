@@ -70,6 +70,12 @@ export function marcarLikeLocal(platoId) {
   localStorage.setItem(clave, '1');
 }
 
+export function quitarLikeLocal(platoId) {
+  const hoy = new Date().toISOString().split('T')[0];
+  const clave = `like_${platoId}_${hoy}`;
+  localStorage.removeItem(clave);
+}
+
 /**
  * 3. Trae los conteos de likes por plato y los IDs del Top 3 (para ponerles la ⭐)
  */
@@ -79,9 +85,9 @@ export async function obtenerResumenLikes(localSlug) {
 
   const { data, error } = await supabase
     .from('eventos_menu')
-    .select('plato_id')
+    .select('plato_id, tipo')
     .eq('local_slug', localSlug)
-    .eq('tipo', 'like')
+    .in('tipo', ['like', 'unlike'])
     .gte('created_at', hace30Dias.toISOString());
 
   if (error || !data) return { conteo: {}, top3Ids: [] };
@@ -89,10 +95,16 @@ export async function obtenerResumenLikes(localSlug) {
   // Contar cuántos likes tiene cada plato
   const conteo = {};
   data.forEach((row) => {
-    conteo[row.plato_id] = (conteo[row.plato_id] || 0) + 1;
+    const delta = row.tipo === 'unlike' ? -1 : 1;
+    conteo[row.plato_id] = (conteo[row.plato_id] || 0) + delta;
   });
 
-  // Ordenar de mayor a menor y sacar los 3 primeros
+  // Aplicar el mínimo después de sumar, sin depender del orden de respuesta.
+  Object.keys(conteo).forEach((id) => {
+    conteo[id] = Math.max(0, conteo[id]);
+    if (conteo[id] === 0) delete conteo[id];
+  });
+
   const top3Ids = Object.entries(conteo)
     .sort((a, b) => b[1] - a[1])
     .slice(0, 3)
@@ -160,8 +172,11 @@ export async function obtenerEstadisticasMes(localSlug) {
   });
 
   data.forEach((evento) => {
-    const tipoConteo = conteos[evento.tipo];
-    if (tipoConteo) {
+    if (evento.tipo === 'like' || evento.tipo === 'unlike') {
+      const actual = conteos.like.get(evento.plato_id) || 0;
+      conteos.like.set(evento.plato_id, actual + (evento.tipo === 'like' ? 1 : -1));
+    } else if (conteos[evento.tipo]) {
+      const tipoConteo = conteos[evento.tipo];
       tipoConteo.set(
         evento.plato_id,
         (tipoConteo.get(evento.plato_id) || 0) + 1
@@ -187,6 +202,11 @@ export async function obtenerEstadisticasMes(localSlug) {
     Array.from(conteo, ([plato_id, total]) => ({ plato_id, total }))
       .sort((a, b) => b.total - a.total);
 
+  const likesNetos = new Map(
+    Array.from(conteos.like, ([platoId, total]) => [platoId, Math.max(0, total)])
+      .filter(([, total]) => total > 0)
+  );
+
   const obtenerPico = (conteo) =>
     Array.from(conteo).sort((a, b) => b[1] - a[1])[0]?.[0];
 
@@ -196,10 +216,10 @@ export async function obtenerEstadisticasMes(localSlug) {
   const diaPicoSemana = porDiaSemana.reduce((pico, dia) => dia.total > pico.total ? dia : pico, porDiaSemana[0]);
 
   return {
-    topLikes: obtenerTop(conteos.like),
+    topLikes: obtenerTop(likesNetos),
     topVistas: obtenerTop(conteos.vista),
     topAgotados: obtenerTop(conteos.agotado),
-    totalLikes: Array.from(conteos.like.values()).reduce((total, cantidad) => total + cantidad, 0),
+    totalLikes: Array.from(likesNetos.values()).reduce((total, cantidad) => total + cantidad, 0),
     totalVistas: Array.from(conteos.vista.values()).reduce((total, cantidad) => total + cantidad, 0),
     totalAgotados: Array.from(conteos.agotado.values()).reduce((total, cantidad) => total + cantidad, 0),
     totalInteracciones: data.length,
