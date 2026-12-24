@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from "react";
-import { AnimatePresence, motion, MotionConfig } from "framer-motion";
+import { AnimatePresence, motion, MotionConfig, useDragControls } from "framer-motion";
 import {
   Heart,
   Search,
@@ -7,7 +7,6 @@ import {
   Minus,
   ShoppingBag,
   X,
-  ArrowLeft,
   Check,
   Flame,
   LayoutGrid,
@@ -19,6 +18,7 @@ import {
   Eye,
   EyeOff,
   LoaderCircle,
+  MessageCircle,
 } from "lucide-react";
 import { supabase } from "./supabaseClient";
 import AdminDashboard from "./AdminDashboard";
@@ -28,6 +28,7 @@ import {
   registrarSesion,
   marcarLikeLocal,
   quitarLikeLocal,
+  observarImpresionProducto,
   obtenerResumenLikes,
 } from "./analytics";
 
@@ -997,17 +998,9 @@ function ClientView({ localInfo, items, mesa, loading = false }) {
   const [headerScrolled, setHeaderScrolled] = useState(false);
   const [isDark, setIsDark] = useState(() => typeof window !== "undefined" && window.matchMedia("(prefers-color-scheme: dark)").matches);
   const [selectedItem, setSelectedItem] = useState(null);
-  const [mediaSlide, setMediaSlide] = useState(0);
+  const detailDragControls = useDragControls();
   const [cart, setCart] = useState({});
   const [showNote, setShowNote] = useState(false);
-  const [starredIds, setStarredIds] = useState(() => {
-    try {
-      return JSON.parse(localStorage.getItem("starred_items_mytoli") || "[]");
-    } catch {
-      return [];
-    }
-  });
-  const [localStarCounts, setLocalStarCounts] = useState({});
   const [likesConteo, setLikesConteo] = useState({});
   const [likedIds, setLikedIds] = useState(() => {
     try {
@@ -1018,6 +1011,24 @@ function ClientView({ localInfo, items, mesa, loading = false }) {
   });
   const [likeToast, setLikeToast] = useState(null);
   const [likeAnimatingId, setLikeAnimatingId] = useState(null);
+  const [ratedItemsToday, setRatedItemsToday] = useState(() => {
+    try {
+      const today = new Date().toISOString().slice(0, 10);
+      return JSON.parse(localStorage.getItem(`mytoli_ratings_${LOCAL_SLUG}_${today}`) || "{}");
+    } catch {
+      return {};
+    }
+  });
+  const [ratingMessage, setRatingMessage] = useState("");
+  const [ratingDismissedId, setRatingDismissedId] = useState(null);
+  const [menuFeedback, setMenuFeedback] = useState(() => {
+    try {
+      return localStorage.getItem(`mytoli_menu_feedback_${LOCAL_SLUG}_${new Date().toISOString().slice(0, 10)}`) || "";
+    } catch {
+      return "";
+    }
+  });
+  const [feedbackMessage, setFeedbackMessage] = useState("");
   const likeToastTimeout = useRef(null);
   const productsRef = useRef(null);
 
@@ -1082,6 +1093,17 @@ function ClientView({ localInfo, items, mesa, loading = false }) {
     });
   }, [items, activeCat, activeTag, query, likedIds, getName, getDesc]);
 
+  useEffect(() => {
+    if (loading || !productsRef.current) return undefined;
+    const cards = productsRef.current.querySelectorAll("[data-impression-id]");
+    const cleanups = Array.from(cards, (card) => observarImpresionProducto(
+      card,
+      localSlug,
+      card.getAttribute("data-impression-id")
+    ));
+    return () => cleanups.forEach((cleanup) => cleanup());
+  }, [filteredItems, loading, localSlug]);
+
   const heroItems = useMemo(() => {
     const candidates = [...items]
       .filter((item) => item.available !== false)
@@ -1127,21 +1149,6 @@ function ClientView({ localInfo, items, mesa, loading = false }) {
       ...prev,
       [id]: Math.max(0, (prev[id] || 0) + delta),
     }));
-  };
-
-  const handleStar = async (e, item) => {
-    e.stopPropagation();
-    if (starredIds.includes(item.id)) return;
-
-    const currentVotes = localStarCounts[item.id] ?? item.stars ?? 0;
-    const nextStars = currentVotes + 1;
-
-    const updated = [...starredIds, item.id];
-    setStarredIds(updated);
-    setLocalStarCounts((prev) => ({ ...prev, [item.id]: nextStars }));
-    localStorage.setItem("starred_items_mytoli", JSON.stringify(updated));
-
-    await supabase.from("platos").update({ stars: nextStars }).eq("id", item.id);
   };
 
   const handleLike = (e, item) => {
@@ -1198,6 +1205,51 @@ function ClientView({ localInfo, items, mesa, loading = false }) {
     requestAnimationFrame(() => productsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
   };
 
+  const suggestedItems = useMemo(() => {
+    if (!selectedItem) return [];
+    return [...items]
+      .filter((item) => String(item.id) !== String(selectedItem.id) && item.available !== false)
+      .sort((a, b) => {
+        const aOtherCategory = a.cat !== selectedItem.cat;
+        const bOtherCategory = b.cat !== selectedItem.cat;
+        return Number(bOtherCategory) - Number(aOtherCategory)
+          || (likesConteo[b.id] || 0) - (likesConteo[a.id] || 0)
+          || Number(Boolean(b.featured)) - Number(Boolean(a.featured));
+      })
+      .slice(0, 2);
+  }, [items, selectedItem, likesConteo]);
+
+  const submitDishRating = (item, score) => {
+    const today = new Date().toISOString().slice(0, 10);
+    const nextRatings = { ...ratedItemsToday, [String(item.id)]: score };
+    setRatedItemsToday(nextRatings);
+    try {
+      localStorage.setItem(`mytoli_ratings_${LOCAL_SLUG}_${today}`, JSON.stringify(nextRatings));
+    } catch {
+      // El agradecimiento sigue siendo inmediato aunque el almacenamiento esté bloqueado.
+    }
+    setRatingMessage(lang === "en" ? "Thanks for your feedback!" : lang === "pt" ? "Obrigado pela sua opinião!" : "¡Gracias por tu opinión!");
+    registrarEvento(localSlug, item.id, "rating", { score });
+  };
+
+  const submitMenuFeedback = (score) => {
+    const today = new Date().toISOString().slice(0, 10);
+    setMenuFeedback(String(score));
+    setFeedbackMessage(lang === "en" ? "Thanks for helping us improve." : lang === "pt" ? "Obrigado por nos ajudar a melhorar." : "Gracias por ayudarnos a mejorar.");
+    try {
+      localStorage.setItem(`mytoli_menu_feedback_${LOCAL_SLUG}_${today}`, String(score));
+    } catch {
+      // No bloquea el feedback si localStorage no está disponible.
+    }
+    registrarEvento(localSlug, null, "menu_feedback", { score });
+  };
+
+  const closeDishSheet = () => {
+    setSelectedItem(null);
+    setRatingMessage("");
+    setRatingDismissedId(null);
+  };
+
   const catIcons = {
     popular: Flame,
     all: LayoutGrid,
@@ -1238,7 +1290,7 @@ function ClientView({ localInfo, items, mesa, loading = false }) {
             />
             <div className={`flex items-center rounded-full p-1 ${isDark ? "bg-white/10" : "bg-neutral-100"}`} aria-label="Seleccionar idioma">
               {FLAGS.map((flag) => (
-                <button key={flag.code} type="button" onClick={() => setLang(flag.code)} className={`min-h-8 min-w-9 rounded-full px-2 text-[10px] font-black transition ${lang === flag.code ? "bg-[#ccff00] text-[#111111] shadow-sm" : isDark ? "text-neutral-300" : "text-neutral-500"}`} aria-pressed={lang === flag.code}>
+                <button key={flag.code} type="button" onClick={() => setLang(flag.code)} className={`min-h-8 min-w-9 rounded-full px-2 text-[10px] font-black transition ${lang === flag.code ? "bg-[#ccff00] text-[#111111] shadow-sm" : isDark ? "text-neutral-300" : "text-neutral-500"}`} aria-label={flag.code === "en" ? "English" : flag.code === "pt" ? "Português" : "Español"} aria-pressed={lang === flag.code}>
                   {flag.label}
                 </button>
               ))}
@@ -1250,7 +1302,7 @@ function ClientView({ localInfo, items, mesa, loading = false }) {
           </div>
           <div className={`flex h-9 items-center gap-2 rounded-xl border px-3 transition-colors focus-within:border-[#ccff00] ${isDark ? "border-white/10 bg-white/5" : "border-black/10 bg-[#F7F8FA]"}`}>
             <Search size={16} className="shrink-0 opacity-50" />
-            <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t.search} className="w-full bg-transparent text-xs outline-none placeholder:text-neutral-400" />
+            <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t.search} aria-label={t.search} className="w-full bg-transparent text-xs outline-none placeholder:text-neutral-400" />
             {query && <button type="button" onClick={() => setQuery("")} className="flex h-7 w-7 items-center justify-center opacity-60" aria-label="Limpiar búsqueda"><X size={14} /></button>}
           </div>
         </header>
@@ -1282,7 +1334,7 @@ function ClientView({ localInfo, items, mesa, loading = false }) {
             </div>
             <div className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2">
               {loading ? Array.from({ length: 2 }, (_, index) => <div key={index} className={`h-36 w-[82%] shrink-0 snap-start animate-pulse rounded-2xl ${isDark ? "bg-white/10" : "bg-neutral-200"}`} />) : heroItems.map((item) => (
-                <motion.button key={item.id} type="button" whileTap={{ scale: 0.98 }} onClick={() => { registrarEvento(localSlug, item.id, "vista"); setSelectedItem(item); setMediaSlide(0); }} className="relative h-36 w-[82%] shrink-0 snap-start overflow-hidden rounded-2xl bg-neutral-200 text-left shadow-md">
+                <motion.button key={item.id} type="button" whileTap={{ scale: 0.98 }} onClick={() => { registrarEvento(localSlug, item.id, "vista"); setSelectedItem(item); setRatingMessage(""); setRatingDismissedId(null); }} className="relative h-36 w-[82%] shrink-0 snap-start overflow-hidden rounded-2xl bg-neutral-200 text-left shadow-md">
                   {item.image && <img src={item.image} alt={getName(item)} loading="eager" fetchPriority="high" className="absolute inset-0 h-full w-full object-cover" />}
                   <span className="absolute inset-0 bg-gradient-to-r from-black/75 via-black/25 to-transparent" />
                   <span className="absolute bottom-3 left-4 right-3">
@@ -1320,14 +1372,11 @@ function ClientView({ localInfo, items, mesa, loading = false }) {
               <div className="grid grid-cols-2 gap-3">
                 {filteredItems.map((item, index) => {
                   const id = String(item.id);
-                  const isStarred = starredIds.includes(item.id);
                   const isLiked = likedIds.includes(id);
                   const isAvailable = item.available !== false;
-                  const votes = localStarCounts[item.id] ?? item.stars ?? 0;
-                  const rating = Math.min(5, 4.3 + votes * 0.05);
                   const animateOnEntry = index < 4;
                   return (
-                    <motion.article key={item.id} initial={animateOnEntry ? { opacity: 0, y: 10 } : false} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1], delay: animateOnEntry ? index * 0.04 : 0 }} onClick={() => { registrarEvento(localSlug, item.id, "vista"); if (!isAvailable) registrarEvento(localSlug, item.id, "out_of_stock_view"); setSelectedItem(item); setMediaSlide(0); }} className={`overflow-hidden rounded-2xl border shadow-sm ${isDark ? "border-white/10 bg-[#141416]" : "border-black/5 bg-white"}`}>
+                    <motion.article data-impression-id={id} key={item.id} initial={animateOnEntry ? { opacity: 0, y: 10 } : false} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1], delay: animateOnEntry ? index * 0.04 : 0 }} onClick={() => { registrarEvento(localSlug, item.id, "vista"); if (!isAvailable) registrarEvento(localSlug, item.id, "out_of_stock_view"); setSelectedItem(item); setRatingMessage(""); setRatingDismissedId(null); }} className={`overflow-hidden rounded-2xl border shadow-sm ${isDark ? "border-white/10 bg-[#141416]" : "border-black/5 bg-white"}`}>
                       <div className="relative aspect-[4/5] overflow-hidden bg-neutral-200">
                         {item.image ? <img src={item.image} alt={getName(item)} loading="lazy" className={`h-full w-full object-cover ${isAvailable ? "" : "grayscale opacity-60"}`} /> : <div className={`flex h-full w-full items-center justify-center text-xs font-black tracking-widest ${isDark ? "bg-neutral-800 text-neutral-500" : "bg-neutral-200 text-neutral-500"}`}>MYTOLI</div>}
                         {recommendedIds.has(id) && <span className="absolute left-2 top-2 rounded-full bg-[#ccff00] px-2 py-1 text-[9px] font-black text-[#111111]">{lang === "en" ? "Recommended" : lang === "pt" ? "Recomendado" : "Recomendado"}</span>}
@@ -1344,7 +1393,6 @@ function ClientView({ localInfo, items, mesa, loading = false }) {
                         </div>
                         <div className="mt-2 flex flex-wrap items-center gap-1.5">
                           <span className={`max-w-full truncate rounded-full px-2 py-1 text-[9px] font-bold uppercase tracking-wide ${isDark ? "bg-white/10 text-neutral-300" : "bg-neutral-100 text-neutral-600"}`}>{item.cat || "MYTOLI"}</span>
-                          {isStarred && <span className="rounded-full bg-[#ccff00]/25 px-2 py-1 text-[9px] font-bold text-[#111111]">★ {rating.toFixed(1)}</span>}
                         </div>
                         {!isAvailable && <button type="button" onClick={(event) => { event.stopPropagation(); registrarEvento(localSlug, item.id, "agotado"); showAlternatives(item); }} className="mt-2 w-full rounded-full bg-black px-2.5 py-2 text-[10px] font-bold text-white">{lang === "en" ? "See alternatives" : lang === "pt" ? "Ver alternativas" : "Ver alternativas"}</button>}
                       </div>
@@ -1354,183 +1402,134 @@ function ClientView({ localInfo, items, mesa, loading = false }) {
               </div>
             )}
           </section>
+          <section className={`mx-4 mb-8 rounded-3xl border px-5 py-6 text-center ${isDark ? "border-white/10 bg-[#141416]" : "border-black/5 bg-white"}`} aria-labelledby="menu-feedback-title">
+            <p className={`text-[10px] font-black uppercase tracking-[0.18em] ${isDark ? "text-neutral-400" : "text-neutral-500"}`}>{localInfo?.nombre || "My Toli"}</p>
+            <h2 id="menu-feedback-title" className={`mt-1 text-base font-black ${isDark ? "text-white" : "text-[#111111]"}`}>{lang === "en" ? "Did you enjoy the menu?" : lang === "pt" ? "Gostou do cardápio?" : "¿Te gustó la carta?"}</h2>
+            {menuFeedback ? <p role="status" className="mt-3 text-xs font-semibold text-green-700">{feedbackMessage || (lang === "en" ? "Thanks for helping us improve." : lang === "pt" ? "Obrigado pela sua opinião!" : "¡Gracias por tu opinión!")}</p> : <div className="mt-2 flex justify-center gap-1">{[1, 2, 3, 4, 5].map((score) => <button key={score} type="button" onClick={() => submitMenuFeedback(score)} className={`flex min-h-11 min-w-11 items-center justify-center rounded-full text-2xl transition-transform active:scale-90 ${isDark ? "text-[#ccff00]" : "text-[#111111]"}`} aria-label={lang === "en" ? `Rate the menu ${score} out of 5` : lang === "pt" ? `Avaliar o cardápio com ${score} de 5` : `Calificar la carta con ${score} de 5`}>☆</button>)}</div>}
+            {(localInfo?.whatsapp || localInfo?.telefono || localInfo?.phone || localInfo?.instagram || localInfo?.facebook) && <div className={`mt-4 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 border-t pt-4 text-[11px] font-semibold ${isDark ? "border-white/10 text-neutral-300" : "border-black/10 text-neutral-600"}`}>
+              {(localInfo.whatsapp || localInfo.telefono || localInfo.phone) && <a href={`https://wa.me/${String(localInfo.whatsapp || localInfo.telefono || localInfo.phone).replace(/\D/g, "")}`} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-1.5" aria-label={lang === "en" ? "Contact the restaurant on WhatsApp" : lang === "pt" ? "Fale com o restaurante pelo WhatsApp" : "Contactar al local por WhatsApp"}><MessageCircle size={15} /> WhatsApp</a>}
+              {localInfo.instagram && <a href={/^https?:\/\//i.test(localInfo.instagram) ? localInfo.instagram : `https://instagram.com/${String(localInfo.instagram).replace(/^@/, "")}`} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center">Instagram</a>}
+              {localInfo.facebook && <a href={/^https?:\/\//i.test(localInfo.facebook) ? localInfo.facebook : `https://facebook.com/${localInfo.facebook}`} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center">Facebook</a>}
+            </div>}
+            <p className={`mt-5 text-[9px] font-black uppercase tracking-[0.24em] ${isDark ? "text-neutral-500" : "text-neutral-400"}`}>{lang === "en" ? "Designed with care by" : lang === "pt" ? "Feito com carinho por" : "Diseñado con cariño por"} <span className={isDark ? "text-neutral-300" : "text-neutral-700"}>Linaje Studio</span></p>
+          </section>
         </main>
 
         <AnimatePresence>
           {likeToast && <motion.div role="status" initial={{ opacity: 0, y: 16, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 10, scale: 0.96 }} transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }} className={`fixed bottom-5 left-1/2 z-50 flex w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 items-center justify-between gap-4 rounded-2xl px-4 py-3 text-xs font-semibold shadow-xl backdrop-blur-md ${isDark ? "bg-[#1b1b1e]/95 text-white" : "bg-[#111111]/95 text-white"}`}>
-            <span className="min-w-0 truncate">Te gustó {likeToast.name}</span>
-            <button type="button" onClick={undoLike} className="shrink-0 whitespace-nowrap font-black text-[#ccff00]">Deshacer</button>
+            <span className="min-w-0 truncate">{lang === "en" ? `You liked ${likeToast.name}` : lang === "pt" ? `Você gostou de ${likeToast.name}` : `Te gustó ${likeToast.name}`}</span>
+            <button type="button" onClick={undoLike} className="shrink-0 whitespace-nowrap font-black text-[#ccff00]">{lang === "en" ? "Undo" : lang === "pt" ? "Desfazer" : "Deshacer"}</button>
           </motion.div>}
         </AnimatePresence>
 
-        {/* MODAL DETALLE (FULL WIDTH + MINI CARRUSEL FOTO / VIDEO CORTO) */}
+        {/* Bottom sheet de detalle del plato */}
         <AnimatePresence>
           {selectedItem &&
           (() => {
-            const isStarred = starredIds.includes(selectedItem.id);
-            const votes = localStarCounts[selectedItem.id] ?? selectedItem.stars ?? 0;
-            const rating = Math.min(5.0, 4.3 + votes * 0.05);
             const hasVideo = Boolean(selectedItem.video);
+            const itemId = String(selectedItem.id);
+            const itemLiked = likedIds.includes(itemId);
+            const itemRating = ratedItemsToday[itemId];
+            const rawTags = selectedItem.tags || selectedItem.alergens || selectedItem.alergenos || selectedItem.allergens || [];
+            const detailTags = (Array.isArray(rawTags) ? rawTags : String(rawTags).split(/[,|]/))
+              .map((tag) => typeof tag === "string" ? tag.trim() : tag?.[lang] || tag?.es || tag?.name)
+              .filter(Boolean);
 
             return (
               <motion.div
                 key="selected-item-modal"
-                initial={{ opacity: 0, backdropFilter: "blur(0px)" }}
-                animate={{ opacity: 1, backdropFilter: "blur(6px)" }}
-                exit={{ opacity: 0, backdropFilter: "blur(0px)" }}
-                transition={{ duration: 0.2 }}
-                className="fixed inset-0 z-40 bg-black/60 flex items-end sm:items-center justify-center p-0 sm:p-4"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.18 }}
+                onClick={closeDishSheet}
+                className="fixed inset-0 z-40 flex items-end justify-center bg-black/70 p-0 backdrop-blur-sm sm:p-4"
+                aria-label={lang === "en" ? "Close dish details" : lang === "pt" ? "Fechar detalhes do prato" : "Cerrar detalle del plato"}
               >
                 <motion.div
+                  role="dialog"
+                  aria-modal="true"
+                  aria-labelledby="dish-sheet-title"
+                  drag="y"
+                  dragControls={detailDragControls}
+                  dragListener={false}
+                  dragDirectionLock
+                  dragConstraints={{ top: 0, bottom: 0 }}
+                  dragElastic={{ top: 0, bottom: 0.65 }}
+                  onDragEnd={(_, info) => {
+                    if (info.offset.y > 110 || info.velocity.y > 650) closeDishSheet();
+                  }}
+                  onClick={(event) => event.stopPropagation()}
                   initial={{ y: "100%" }}
                   animate={{ y: 0 }}
                   exit={{ y: "100%" }}
-                  transition={{ type: "spring", stiffness: 300, damping: 32 }}
-                  className="w-full max-w-md rounded-t-[28px] sm:rounded-[28px] overflow-hidden shadow-2xl"
-                  style={{ backgroundColor: cream }}
+                  transition={{ type: "spring", stiffness: 320, damping: 34, mass: 0.85 }}
+                  className={`max-h-[92dvh] w-full max-w-xl overflow-hidden rounded-t-[28px] shadow-2xl sm:rounded-[28px] ${isDark ? "bg-[#09090B] text-white" : "bg-[#F7F8FA] text-[#111111]"}`}
                 >
-                  {/* MINI CARRUSEL FULL WIDTH */}
-                  <div className="relative w-full h-72 bg-[#ECE5D8]">
-                    <button
-                      onClick={() => setSelectedItem(null)}
-                      className="absolute top-4 left-4 z-10 w-9 h-9 rounded-full bg-white/90 shadow-md flex items-center justify-center"
-                    >
-                      <ArrowLeft className="w-4 h-4 text-[#141414]" />
-                    </button>
-
-                    <div
-                      className="w-full h-full flex overflow-x-auto snap-x snap-mandatory scroll-smooth"
-                      style={{ scrollbarWidth: "none" }}
-                      onScroll={(e) => {
-                        const idx = Math.round(
-                          e.currentTarget.scrollLeft / e.currentTarget.clientWidth
-                        );
-                        setMediaSlide(idx);
-                      }}
-                    >
-                      {/* Slide 1: Foto Full */}
-                      <div className="w-full h-full shrink-0 snap-center flex items-center justify-center">
-                        {selectedItem.image ? (
-                          <img
-                            src={selectedItem.image}
-                            alt={getName(selectedItem)}
-                            className="w-full h-full object-cover"
-                          />
-                        ) : (
-                          <span className="font-black text-black/30 tracking-widest">
-                            {localInfo.nombre}
-                          </span>
-                        )}
-                      </div>
-
-                      {/* Slide 2: Video corto */}
-                      <div className="w-full h-full shrink-0 snap-center bg-black flex items-center justify-center">
-                        <video
-                          src={selectedItem.video || "/video-demo.mp4"}
-                          poster={selectedItem.image || undefined}
-                          autoPlay
-                          loop
-                          muted
-                          playsInline
-                          controls={hasVideo}
-                          className="w-full h-full object-cover"
-                        />
-                      </div>
-                    </div>
-
-                    {/* Puntitos indicadores */}
-                    <div className="absolute bottom-3 left-0 right-0 flex items-center justify-center gap-1.5 z-10">
-                      {[0, 1].map((dot) => (
-                        <span
-                          key={dot}
-                          className={`h-1.5 rounded-full transition-all ${
-                            mediaSlide === dot
-                              ? "w-5 bg-[#F4A602]"
-                              : "w-1.5 bg-white/75"
-                          }`}
-                        />
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Nombre sobre el marco negro + estrella */}
-                  <div className="px-6 pt-4 pb-3 flex items-center justify-between gap-3">
-                    <h2
-                      className="text-2xl font-serif font-bold leading-tight"
-                      style={{ color: dark }}
-                    >
-                      {getName(selectedItem)}
-                    </h2>
+                  <div className="max-h-[92dvh] overflow-y-auto overscroll-contain">
+                  <div className="relative aspect-[4/3] w-full overflow-hidden bg-neutral-200">
+                    {selectedItem.image ? <img src={selectedItem.image} alt={`${getName(selectedItem)} — ${localInfo?.nombre || "My Toli"}`} className={`h-full w-full object-cover ${selectedItem.available === false ? "grayscale opacity-70" : ""}`} /> : <div className="flex h-full w-full items-center justify-center text-sm font-black tracking-widest text-neutral-500">{localInfo?.nombre || "My Toli"}</div>}
+                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-black/10 to-black/20" />
+                    <div onPointerDown={(event) => detailDragControls.start(event)} className="absolute left-1/2 top-0 z-10 flex h-10 w-16 -translate-x-1/2 touch-none items-center justify-center" aria-hidden="true"><span className="h-1.5 w-10 rounded-full bg-white/80" /></div>
                     <button
                       type="button"
-                      onClick={(e) => handleStar(e, selectedItem)}
-                      className="w-9 h-9 rounded-full bg-white border border-black/10 flex items-center justify-center shrink-0 shadow-sm"
-                      title="Recomendar plato"
+                      onClick={closeDishSheet}
+                      className="absolute right-3 top-3 z-10 flex h-11 w-11 items-center justify-center rounded-full bg-black/65 text-white shadow-md backdrop-blur-sm"
+                      aria-label={lang === "en" ? "Close details" : lang === "pt" ? "Fechar detalhes" : "Cerrar detalle"}
                     >
-                      <span
-                        className="text-lg leading-none"
-                        style={{ color: isStarred ? brand : "#9CA3AF" }}
-                      >
-                        {isStarred ? "★" : "☆"}
-                      </span>
+                      <X size={20} aria-hidden="true" />
                     </button>
+                    <div className="absolute bottom-4 left-5 right-5 flex items-end justify-between gap-3 text-white">
+                      <div className="min-w-0">
+                        <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-white/90">{selectedItem.cat || localInfo?.nombre || "My Toli"}</p>
+                        <h2 id="dish-sheet-title" className="mt-1 line-clamp-2 text-2xl font-black leading-tight text-white drop-shadow-lg">{getName(selectedItem)}</h2>
+                      </div>
+                      <span className="shrink-0 whitespace-nowrap text-lg font-black tabular-nums text-[#ccff00] drop-shadow-lg">{formatPrice(selectedItem.price, lang)}</span>
+                    </div>
                   </div>
 
-                  {/* Bloque negro inferior con 300ml y botón Disponible */}
-                  <div
-                    className="px-6 pt-4 pb-6 text-white"
-                    style={{ backgroundColor: dark }}
-                  >
-                    <div className="flex items-center justify-between pb-3 border-b border-white/15 text-xs font-semibold text-white/80">
-                      <span>{selectedItem.portion || "300ml"}</span>
-                      <span className="flex items-center gap-1 font-bold text-white">
-                        <span style={{ color: brand }}>★</span>
-                        {rating.toFixed(1)}
-                      </span>
-                    </div>
+                  <div className="space-y-5 px-5 pb-7 pt-5">
+                    {selectedItem.portion && <p className={`text-xs font-semibold ${isDark ? "text-neutral-300" : "text-neutral-600"}`}>{selectedItem.portion}</p>}
+                    <p className={`text-sm leading-relaxed ${isDark ? "text-neutral-200" : "text-neutral-700"}`}>{getDesc(selectedItem) || (lang === "en" ? "A house favorite, prepared fresh." : lang === "pt" ? "Um favorito da casa, preparado na hora." : "Un favorito de la casa, preparado al momento.")}</p>
+                    {hasVideo && <video src={selectedItem.video} poster={selectedItem.image || undefined} controls playsInline preload="metadata" aria-label={lang === "en" ? `Video of ${getName(selectedItem)}` : lang === "pt" ? `Vídeo de ${getName(selectedItem)}` : `Video de ${getName(selectedItem)}`} className="aspect-video w-full rounded-2xl bg-black object-cover" />}
+                    {detailTags.length > 0 && <div className="flex flex-wrap gap-2" aria-label={lang === "en" ? "Tags and allergens" : lang === "pt" ? "Tags e alérgenos" : "Etiquetas y alérgenos"}>{detailTags.map((tag, index) => <span key={`${tag}-${index}`} className={`rounded-full border px-3 py-1.5 text-[11px] font-semibold ${isDark ? "border-white/15 text-neutral-200" : "border-black/10 text-neutral-700"}`}>{tag}</span>)}</div>}
 
-                    <p className="text-sm text-white/80 mt-3 leading-relaxed">
-                      {getDesc(selectedItem)}
-                    </p>
+                    <button type="button" onClick={(event) => handleLike(event, selectedItem)} className={`flex min-h-12 w-full items-center justify-center gap-2 rounded-full border text-sm font-black transition-colors ${itemLiked ? "border-[#ccff00] bg-[#ccff00] text-[#111111]" : isDark ? "border-white/20 bg-white/5 text-white" : "border-black/15 bg-white text-[#111111]"}`} aria-pressed={itemLiked} aria-label={itemLiked ? (lang === "en" ? `Remove ${getName(selectedItem)} from favorites` : `Quitar ${getName(selectedItem)} de favoritos`) : (lang === "en" ? `Like ${getName(selectedItem)}` : `Me gusta ${getName(selectedItem)}`)}>
+                      <Heart size={19} className={itemLiked ? "fill-current" : ""} />
+                      {itemLiked ? (lang === "en" ? "Saved to favorites" : lang === "pt" ? "Salvo nos favoritos" : "Guardado en tus favoritos") : (lang === "en" ? "Add to favorites" : lang === "pt" ? "Adicionar aos favoritos" : "Agregar a favoritos")}
+                      <span className="tabular-nums">{likesConteo[selectedItem.id] || 0}</span>
+                    </button>
 
-                    <div className="flex justify-end mt-3">
-                      <span
-                        className="text-3xl font-black tabular-nums"
-                        style={{ color: brand }}
-                      >
-                        {formatPrice(selectedItem.price, lang)}
-                      </span>
-                    </div>
-
-                    <div className="flex items-center justify-between gap-3 mt-4">
-                      <div className="flex items-center gap-3 border border-white/30 rounded-full px-3 py-2">
-                        <button onClick={() => updateQty(selectedItem.id, -1)}>
-                          <Minus className="w-4 h-4" />
-                        </button>
-                        <span className="text-sm font-bold w-5 text-center tabular-nums">
-                          {cart[selectedItem.id] || 0}
-                        </span>
-                        <button
-                          disabled={!selectedItem.available}
-                          onClick={() => updateQty(selectedItem.id, 1)}
-                          className="disabled:opacity-40"
-                        >
-                          <Plus className="w-4 h-4" />
-                        </button>
+                    <section className={`rounded-2xl border p-4 ${isDark ? "border-white/10 bg-white/[0.03]" : "border-black/5 bg-white"}`} aria-label={lang === "en" ? "Rate this dish" : lang === "pt" ? "Avalie este prato" : "Califica este plato"}>
+                      <div className="flex items-center justify-between gap-2">
+                        <p className={`text-xs font-bold ${isDark ? "text-neutral-200" : "text-neutral-700"}`}>{lang === "en" ? "Would you rate it?" : lang === "pt" ? "Que nota você dá?" : "¿Le das estrellas?"}</p>
+                        {!itemRating && ratingDismissedId !== itemId && <button type="button" onClick={() => setRatingDismissedId(itemId)} className="min-h-11 px-2 text-[11px] font-semibold text-neutral-500 underline underline-offset-2">{lang === "en" ? "Not now" : lang === "pt" ? "Agora não" : "Ahora no"}</button>}
                       </div>
+                      {itemRating ? <p role="status" className={`mt-1 text-xs font-semibold ${isDark ? "text-green-300" : "text-green-700"}`}>{ratingMessage || (lang === "en" ? "Thanks for your feedback!" : lang === "pt" ? "Obrigado pela sua opinião!" : "¡Gracias por tu opinión!")}</p> : ratingDismissedId !== itemId && <div className="mt-1 flex items-center gap-0.5">{[1, 2, 3, 4, 5].map((score) => <button key={score} type="button" onClick={() => submitDishRating(selectedItem, score)} className={`flex min-h-11 min-w-11 items-center justify-center rounded-full text-2xl transition-transform active:scale-90 ${isDark ? "text-[#ccff00]" : "text-[#111111]"}`} aria-label={lang === "en" ? `${score} out of 5 stars` : lang === "pt" ? `${score} de 5 estrelas` : `${score} de 5 estrellas`}>☆</button>)}</div>}
+                    </section>
 
-                      <button
-                        disabled={!selectedItem.available}
-                        onClick={() => {
-                          updateQty(selectedItem.id, 1);
-                          setSelectedItem(null);
-                        }}
-                        className="flex-1 py-3 rounded-full text-sm font-black uppercase tracking-wider text-[#141414] transition disabled:opacity-40"
-                        style={{ backgroundColor: brand }}
-                      >
-                        {selectedItem.available ? t.available : t.soldOut}
-                      </button>
+                    {suggestedItems.length > 0 && <section aria-labelledby="cross-sell-title">
+                      <div className="mb-3 flex items-center justify-between">
+                        <h3 id="cross-sell-title" className={`text-sm font-black ${isDark ? "text-white" : "text-[#111111]"}`}>{lang === "en" ? "Pairs well with" : lang === "pt" ? "Combina com" : "Combina con"}</h3>
+                        <span className="text-[10px] font-semibold text-neutral-500">{lang === "en" ? "You might like" : lang === "pt" ? "Você também pode gostar" : "También te puede gustar"}</span>
+                      </div>
+                      <div className="no-scrollbar flex snap-x gap-3 overflow-x-auto pb-1">
+                        {suggestedItems.map((suggestion) => <button key={suggestion.id} type="button" onClick={() => { registrarEvento(localSlug, suggestion.id, "substitute_click"); setSelectedItem(suggestion); setRatingMessage(""); setRatingDismissedId(null); }} className={`flex min-w-[220px] snap-start items-center gap-3 rounded-2xl border p-2 text-left ${isDark ? "border-white/10 bg-white/[0.03]" : "border-black/5 bg-white"}`}>
+                          {suggestion.image ? <img src={suggestion.image} alt={getName(suggestion)} loading="lazy" className={`h-16 w-16 shrink-0 rounded-xl object-cover ${suggestion.available === false ? "grayscale opacity-60" : ""}`} /> : <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-neutral-200 text-[9px] font-black text-neutral-500">MYTOLI</span>}
+                          <span className="min-w-0"><span className={`block line-clamp-2 text-xs font-bold ${isDark ? "text-white" : "text-[#111111]"}`}>{getName(suggestion)}</span><span className="mt-1 block text-[11px] font-black tabular-nums text-neutral-500">{formatPrice(suggestion.price, lang)}</span></span>
+                        </button>)}
+                      </div>
+                    </section>}
+
+                    <div className={`flex items-center justify-between gap-3 border-t pt-4 ${isDark ? "border-white/10" : "border-black/10"}`}>
+                      <div className={`flex h-11 items-center gap-3 rounded-full border px-3 ${isDark ? "border-white/20" : "border-black/15"}`}>
+                        <button type="button" onClick={() => updateQty(selectedItem.id, -1)} className="flex h-8 w-8 items-center justify-center" aria-label={lang === "en" ? "Remove one" : lang === "pt" ? "Remover um" : "Quitar uno"}><Minus size={16} /></button>
+                        <span className="w-5 text-center text-sm font-bold tabular-nums">{cart[selectedItem.id] || 0}</span>
+                        <button type="button" disabled={selectedItem.available === false} onClick={() => updateQty(selectedItem.id, 1)} className="flex h-8 w-8 items-center justify-center disabled:opacity-40" aria-label={lang === "en" ? "Add one" : lang === "pt" ? "Adicionar um" : "Agregar uno"}><Plus size={16} /></button>
+                      </div>
+                      <button type="button" disabled={selectedItem.available === false} onClick={() => { updateQty(selectedItem.id, 1); closeDishSheet(); }} className="min-h-12 flex-1 rounded-full bg-[#ccff00] px-4 text-sm font-black text-[#111111] transition disabled:cursor-not-allowed disabled:opacity-50">{selectedItem.available === false ? t.soldOut : t.available}</button>
                     </div>
+                  </div>
                   </div>
                 </motion.div>
               </motion.div>
@@ -1567,10 +1566,12 @@ function ClientView({ localInfo, items, mesa, loading = false }) {
                   )}
                 </div>
                 <button
+                  type="button"
                   onClick={() => setShowNote(false)}
-                  className="w-9 h-9 rounded-full bg-white border border-black/10 flex items-center justify-center"
+                  className="flex h-11 w-11 items-center justify-center rounded-full border border-black/10 bg-white"
+                  aria-label={lang === "en" ? "Close order" : lang === "pt" ? "Fechar pedido" : "Cerrar pedido"}
                 >
-                  <X className="w-4 h-4" />
+                  <X className="h-4 w-4" aria-hidden="true" />
                 </button>
               </div>
 
@@ -1591,16 +1592,20 @@ function ClientView({ localInfo, items, mesa, loading = false }) {
                       </div>
                       <div className="flex items-center gap-2 shrink-0">
                         <button
+                          type="button"
                           onClick={() => updateQty(item.id, -1)}
-                          className="w-7 h-7 rounded-full bg-gray-100 flex items-center justify-center"
+                          className="flex h-11 w-11 items-center justify-center rounded-full bg-gray-100"
+                          aria-label={lang === "en" ? `Remove one ${getName(item)}` : lang === "pt" ? `Remover um ${getName(item)}` : `Quitar uno de ${getName(item)}`}
                         >
                           <Minus className="w-3.5 h-3.5" />
                         </button>
                         <span className="text-sm font-bold w-4 text-center">{qty}</span>
                         <button
+                          type="button"
                           onClick={() => updateQty(item.id, 1)}
-                          className="w-7 h-7 rounded-full flex items-center justify-center text-[#141414]"
+                          className="flex h-11 w-11 items-center justify-center rounded-full text-[#141414]"
                           style={{ backgroundColor: brand }}
+                          aria-label={lang === "en" ? `Add one ${getName(item)}` : lang === "pt" ? `Adicionar um ${getName(item)}` : `Agregar uno de ${getName(item)}`}
                         >
                           <Plus className="w-3.5 h-3.5" />
                         </button>
