@@ -1533,8 +1533,82 @@ function ClientView({ localInfo, items, mesa, loading = false }) {
                       </div>
                     </div>
 
-                    <motion.button type="button" onClick={(event) => handleLike(event, selectedItem)} whileTap={{ scale: 0.97 }} animate={likeAnimatingId === itemId ? { scale: [1, 1.035, 1] } : { scale: 1 }} transition={{ type: "spring", stiffness: 420, damping: 22 }} className={`flex min-h-12 w-full items-center justify-center gap-2 rounded-full border text-sm font-black transition-colors ${itemLiked ? "border-[var(--toli-accent)] bg-[var(--toli-accent)] text-[var(--toli-accent-dark)]" : "border-[var(--toli-border)] bg-[var(--toli-surface-2)] text-[var(--toli-cream)]"}`} aria-pressed={itemLiked} aria-label={itemLiked ? (lang === "en" ? `Remove ${getName(selectedItem)} from favorites` : `Quitar ${getName(selectedItem)} de favoritos`) : (lang === "en" ? `Like ${getName(selectedItem)}` : `Me gusta ${getName(selectedItem)}`)}>
-                      <Heart size={19} className={itemLiked ? "fill-current" : ""} />
+                    <motion.button
+                      key={`like-btn-${itemId}`}
+                      type="button"
+                      onClick={(event) => handleLike(event, selectedItem)}
+                      whileTap={{ scale: 0.96 }}
+                      animate={
+                        likeAnimatingId === itemId
+                          ? { scale: [1, 1.05, 1] }
+                          : !itemLiked
+                          ? { scale: [1, 1.03, 1, 1.02, 1] }
+                          : { scale: 1 }
+                      }
+                      transition={
+                        likeAnimatingId === itemId
+                          ? { type: "spring", stiffness: 450, damping: 18 }
+                          : { duration: 0.9, delay: 0.6, ease: "easeInOut" }
+                      }
+                      className={`relative flex min-h-12 w-full items-center justify-center gap-2 overflow-visible rounded-full border text-sm font-black transition-colors ${itemLiked ? "border-[var(--toli-accent)] bg-[var(--toli-accent)] text-[var(--toli-accent-dark)]" : "border-[var(--toli-border)] bg-[var(--toli-surface-2)] text-[var(--toli-cream)]"}`}
+                      aria-pressed={itemLiked}
+                      aria-label={itemLiked ? (lang === "en" ? `Remove ${getName(selectedItem)} from favorites` : `Quitar ${getName(selectedItem)} de favoritos`) : (lang === "en" ? `Like ${getName(selectedItem)}` : `Me gusta ${getName(selectedItem)}`)}
+                    >
+                      {/* Halo sutil de bienvenida si aún no tiene like */}
+                      {!itemLiked && (
+                        <motion.span
+                          aria-hidden="true"
+                          initial={{ opacity: 0, scale: 1 }}
+                          animate={{ opacity: [0, 0.45, 0], scale: [1, 1.06, 1.12] }}
+                          transition={{ duration: 0.95, delay: 0.6, ease: "easeOut" }}
+                          className="pointer-events-none absolute inset-0 rounded-full border-2 border-[var(--toli-accent)]"
+                        />
+                      )}
+
+                      {/* Ícono de corazón con latido + micro-burst de 6 partículas */}
+                      <span className="relative inline-flex items-center justify-center">
+                        <motion.span
+                          key={`heart-icon-${itemId}-${itemLiked ? "liked" : "unliked"}`}
+                          animate={
+                            likeAnimatingId === itemId
+                              ? { scale: [1, 1.35, 1] }
+                              : !itemLiked
+                              ? { scale: [1, 1.24, 1, 1.16, 1] }
+                              : { scale: 1 }
+                          }
+                          transition={
+                            likeAnimatingId === itemId
+                              ? { type: "spring", stiffness: 500, damping: 14 }
+                              : { duration: 0.9, delay: 0.6, ease: "easeInOut" }
+                          }
+                          className="inline-flex"
+                        >
+                          <Heart size={19} className={itemLiked ? "fill-current" : ""} />
+                        </motion.span>
+
+                        {likeAnimatingId === itemId && itemLiked && (
+                          <span aria-hidden="true" className="pointer-events-none absolute inset-0 flex items-center justify-center">
+                            {[
+                              { x: -16, y: -14, color: "var(--toli-accent)" },
+                              { x: 0, y: -20, color: "var(--toli-cream)" },
+                              { x: 16, y: -14, color: "var(--toli-accent)" },
+                              { x: -18, y: 10, color: "var(--toli-cream)" },
+                              { x: 0, y: 18, color: "var(--toli-accent)" },
+                              { x: 18, y: 10, color: "var(--toli-cream)" },
+                            ].map((p, i) => (
+                              <motion.span
+                                key={i}
+                                initial={{ x: 0, y: 0, scale: 0, opacity: 1 }}
+                                animate={{ x: p.x, y: p.y, scale: [0, 1.15, 0], opacity: [1, 1, 0] }}
+                                transition={{ duration: 0.42, ease: "easeOut" }}
+                                style={{ backgroundColor: p.color }}
+                                className="absolute h-1.5 w-1.5 rounded-full"
+                              />
+                            ))}
+                          </span>
+                        )}
+                      </span>
+
                       {itemLiked ? (lang === "en" ? "Saved to favorites" : lang === "pt" ? "Salvo nos favoritos" : "Guardado en tus favoritos") : (lang === "en" ? "Add to favorites" : lang === "pt" ? "Adicionar aos favoritos" : "Agregar a favoritos")}
                       <span className="tabular-nums">{likesConteo[selectedItem.id] || 0}</span>
                     </motion.button>
