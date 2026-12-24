@@ -1388,15 +1388,19 @@ function ClientView({ localInfo, items, mesa, loading = false }) {
                           <span className="text-xs font-black tabular-nums">{likesConteo[item.id] || 0}</span>
                         </motion.button>
                       </div>
-                      <div className="p-3">
-                        <div className="flex items-start justify-between gap-1.5">
-                          <h3 className="font-toli-display line-clamp-2 min-h-10 flex-1 text-sm font-bold leading-tight text-[var(--toli-cream)]">{getName(item)}</h3>
-                          <span className="font-toli-display shrink-0 whitespace-nowrap text-xs font-bold tabular-nums text-[var(--toli-accent)]">{formatPrice(item.price, lang)}</span>
+                      <div className="p-3.5">
+                        <div className="flex flex-col gap-1">
+                          <h3 className="font-toli-display line-clamp-2 min-h-[2.6rem] text-[17px] font-bold leading-snug text-[var(--toli-cream)]">{getName(item)}</h3>
+                          <span className="font-toli-display text-xl font-black tracking-tight tabular-nums text-[var(--toli-accent)]">{formatPrice(item.price, lang)}</span>
                         </div>
-                        <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                          <span className="max-w-full truncate rounded-full bg-[var(--toli-surface-2)] px-2 py-1 text-[9px] font-bold uppercase tracking-wide text-[var(--toli-muted)]">{item.cat || "MYTOLI"}</span>
+                        <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                          <span className="max-w-full truncate rounded-full border border-[var(--toli-accent)]/35 bg-[var(--toli-surface-2)] px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-[var(--toli-cream)]">
+                            {String(item.cat || "MYTOLI").toLowerCase() === "chilena"
+                              ? (lang === "en" ? "Chilean food" : lang === "pt" ? "Comida chilena" : "Comida chilena")
+                              : (item.cat || "MYTOLI")}
+                          </span>
                         </div>
-                        {!isAvailable && <button type="button" onClick={(event) => { event.stopPropagation(); registrarEvento(localSlug, item.id, "agotado"); showAlternatives(item); }} className="mt-2 w-full rounded-full bg-[var(--toli-surface-2)] px-2.5 py-2 text-[10px] font-bold text-[var(--toli-cream)]">{lang === "en" ? "See alternatives" : lang === "pt" ? "Ver alternativas" : "Ver alternativas"}</button>}
+                        {!isAvailable && <button type="button" onClick={(event) => { event.stopPropagation(); registrarEvento(localSlug, item.id, "agotado"); showAlternatives(item); }} className="mt-2.5 w-full rounded-full bg-[var(--toli-surface-2)] px-2.5 py-2 text-[11px] font-bold text-[var(--toli-cream)]">{lang === "en" ? "See alternatives" : lang === "pt" ? "Ver alternativas" : "Ver alternativas"}</button>}
                       </div>
                     </motion.article>
                   );
