@@ -1264,7 +1264,7 @@ function ClientView({ localInfo, items, mesa, loading = false }) {
   };
 
   const categories = [
-    { id: "favorites", label: lang === "en" ? "❤️ Your favorites" : lang === "pt" ? "❤️ Seus favoritos" : "❤️ Tus favoritos" },
+    { id: "favorites", label: lang === "en" ? "Favorite dishes" : lang === "pt" ? "Pratos favoritos" : "Platos favoritos" },
     { id: "popular", label: t.popular },
     { id: "all", label: t.all },
     ...INITIAL_CATEGORIES.filter((c) => c.id !== "destacados").map((c) => ({
