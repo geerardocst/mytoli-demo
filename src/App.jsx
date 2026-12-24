@@ -1485,22 +1485,75 @@ function ClientView({ localInfo, items, mesa, loading = false }) {
                   className="max-h-[92dvh] w-full max-w-xl overflow-hidden rounded-t-[32px] bg-[var(--toli-surface)] text-[var(--toli-cream)] shadow-2xl"
                 >
                   <div className="max-h-[92dvh] overflow-y-auto overscroll-contain">
-                  <div className="relative aspect-[4/3] w-full overflow-hidden bg-[var(--toli-surface-2)]">
-                    {selectedItem.image ? <img src={selectedItem.image} alt={`${getName(selectedItem)} — ${localInfo?.nombre || "My Toli"}`} className={`h-full w-full object-cover ${selectedItem.available === false ? "grayscale opacity-70" : ""}`} /> : <div className="flex h-full w-full items-center justify-center text-sm font-black tracking-widest text-neutral-500">{localInfo?.nombre || "My Toli"}</div>}
-                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-black/10 to-black/20" />
-                    <div onPointerDown={(event) => detailDragControls.start(event)} className="absolute left-1/2 top-0 z-10 flex h-10 w-16 -translate-x-1/2 touch-none items-center justify-center" aria-hidden="true"><span className="h-1.5 w-10 rounded-full bg-white/80" /></div>
-                    <button
-                      type="button"
-                      onClick={closeDishSheet}
-                      className="absolute right-3 top-3 z-10 flex h-11 w-11 items-center justify-center rounded-full bg-black/65 text-white shadow-md backdrop-blur-sm"
-                      aria-label={lang === "en" ? "Close details" : lang === "pt" ? "Fechar detalhes" : "Cerrar detalle"}
-                    >
-                      <X size={20} aria-hidden="true" />
-                    </button>
-                    <svg className="absolute -bottom-px left-0 z-[1] h-10 w-full" viewBox="0 0 720 64" preserveAspectRatio="none" aria-hidden="true">
-                      <path d="M0 40C125 60 190 6 330 25C470 45 560 58 720 18V64H0V40Z" fill="var(--toli-surface)" />
-                    </svg>
-                  </div>
+  <div className="relative aspect-[4/3] w-full overflow-hidden bg-[var(--toli-surface-2)]">
+    {/* Carrusel: Imagen principal + Video (si existe) */}
+    <div className="flex h-full w-full snap-x snap-mandatory overflow-x-auto no-scrollbar">
+      {/* Slide 1: Imagen */}
+      <div className="h-full w-full shrink-0 snap-center">
+        {selectedItem.image ? (
+          <img
+            src={selectedItem.image}
+            alt={`${getName(selectedItem)} — ${localInfo?.nombre || "My Toli"}`}
+            className={`h-full w-full object-cover ${selectedItem.available === false ? "grayscale opacity-70" : ""}`}
+          />
+        ) : (
+          <div className="flex h-full w-full items-center justify-center text-sm font-black tracking-widest text-neutral-500">
+            {localInfo?.nombre || "My Toli"}
+          </div>
+        )}
+      </div>
+
+      {/* Slide 2: Video (solo si el plato tiene video) */}
+      {(selectedItem.video || selectedItem.video_url) && (
+        <div className="h-full w-full shrink-0 snap-center bg-black">
+          <video
+            src={selectedItem.video || selectedItem.video_url}
+            controls
+            playsInline
+            muted
+            loop
+            autoPlay
+            className="h-full w-full object-cover"
+          />
+        </div>
+      )}
+    </div>
+
+    {/* Degradado sutil */}
+    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-black/10 to-black/20" />
+
+    {/* Asa para arrastrar (drag handle) */}
+    <div
+      onPointerDown={(event) => detailDragControls.start(event)}
+      className="absolute left-1/2 top-0 z-10 flex h-10 w-16 -translate-x-1/2 touch-none items-center justify-center"
+      aria-hidden="true"
+    >
+      <span className="h-1.5 w-10 rounded-full bg-white/80" />
+    </div>
+
+    {/* Botón Cerrar X */}
+    <button
+      type="button"
+      onClick={closeDishSheet}
+      className="absolute right-3 top-3 z-10 flex h-11 w-11 items-center justify-center rounded-full bg-black/65 text-white shadow-md backdrop-blur-sm"
+      aria-label={lang === "en" ? "Close details" : lang === "pt" ? "Fechar detalhes" : "Cerrar detalle"}
+    >
+      <X size={20} aria-hidden="true" />
+    </button>
+
+    {/* Indicador de carrusel (solo si hay video) */}
+    {(selectedItem.video || selectedItem.video_url) && (
+      <div className="pointer-events-none absolute bottom-10 left-1/2 z-[2] flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-black/50 px-2.5 py-1 backdrop-blur-sm">
+        <span className="h-1.5 w-4 rounded-full bg-[var(--toli-accent)]" />
+        <span className="h-1.5 w-1.5 rounded-full bg-white/60" />
+      </div>
+    )}
+
+    {/* Curva orgánica */}
+    <svg className="pointer-events-none absolute -bottom-px left-0 z-[1] h-10 w-full" viewBox="0 0 720 64" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0 40C125 60 190 6 330 25C470 45 560 58 720 18V64H0V40Z" fill="var(--toli-surface)" />
+    </svg>
+  </div>
 
                   <div className="relative z-[2] space-y-5 bg-[var(--toli-surface)] px-5 pb-7 pt-1">
                     <div className="flex items-start justify-between gap-3">
