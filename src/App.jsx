@@ -9,8 +9,10 @@ import {
   X,
   Check,
   Flame,
+  Snowflake,
   LayoutGrid,
   UtensilsCrossed,
+  Microwave,
   Soup,
   Coffee,
   CakeSlice,
@@ -1406,12 +1408,13 @@ function ClientView({ localInfo, items, mesa, loading = false }) {
             <p className="text-[10px] font-black uppercase tracking-[0.18em] text-[var(--toli-muted)]">{localInfo?.nombre || "My Toli"}</p>
             <h2 id="menu-feedback-title" className="font-toli-display mt-1 text-base font-bold text-[var(--toli-cream)]">{lang === "en" ? "Did you enjoy the menu?" : lang === "pt" ? "Gostou do cardápio?" : "¿Te gustó la carta?"}</h2>
             {menuFeedback ? <p role="status" className="mt-3 text-xs font-semibold text-[var(--toli-accent)]">{feedbackMessage || (lang === "en" ? "Thanks for helping us improve." : lang === "pt" ? "Obrigado pela sua opinião!" : "¡Gracias por tu opinión!")}</p> : <div className="mt-2 flex justify-center gap-1">{[1, 2, 3, 4, 5].map((score) => <button key={score} type="button" onClick={() => submitMenuFeedback(score)} className="flex min-h-11 min-w-11 items-center justify-center rounded-full text-2xl text-[var(--toli-accent)] transition-transform active:scale-90" aria-label={lang === "en" ? `Rate the menu ${score} out of 5` : lang === "pt" ? `Avaliar o cardápio com ${score} de 5` : `Calificar la carta con ${score} de 5`}>☆</button>)}</div>}
+            <p className="mt-3 text-[11px] font-semibold tracking-wide text-[var(--toli-muted)]">Av. Sazié 1978 · Comida Casera</p>
             {(localInfo?.whatsapp || localInfo?.telefono || localInfo?.phone || localInfo?.instagram || localInfo?.facebook) && <div className="mt-4 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 border-t border-[var(--toli-border)] pt-4 text-[11px] font-semibold text-[var(--toli-muted)]">
               {(localInfo.whatsapp || localInfo.telefono || localInfo.phone) && <a href={`https://wa.me/${String(localInfo.whatsapp || localInfo.telefono || localInfo.phone).replace(/\D/g, "")}`} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-1.5" aria-label={lang === "en" ? "Contact the restaurant on WhatsApp" : lang === "pt" ? "Fale com o restaurante pelo WhatsApp" : "Contactar al local por WhatsApp"}><MessageCircle size={15} /> WhatsApp</a>}
               {localInfo.instagram && <a href={/^https?:\/\//i.test(localInfo.instagram) ? localInfo.instagram : `https://instagram.com/${String(localInfo.instagram).replace(/^@/, "")}`} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center">Instagram</a>}
               {localInfo.facebook && <a href={/^https?:\/\//i.test(localInfo.facebook) ? localInfo.facebook : `https://facebook.com/${localInfo.facebook}`} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center">Facebook</a>}
             </div>}
-            <p className="mt-5 text-[9px] font-black uppercase tracking-[0.24em] text-[var(--toli-muted)]">{lang === "en" ? "Designed with care by" : lang === "pt" ? "Feito com carinho por" : "Diseñado con cariño por"} <span className="text-[var(--toli-cream)]">Linaje Studio</span></p>
+            <p className="mt-5 text-[9px] font-semibold tracking-[0.18em] text-[var(--toli-muted)]">{lang === "en" ? "Made with care by" : lang === "pt" ? "Feito com carinho por" : "Hecho con cariño por"} <span className="ml-1 font-black uppercase tracking-[0.24em] text-[var(--toli-cream)]">Linaje Studio</span></p>
           </section>
         </main>
 
@@ -1434,6 +1437,21 @@ function ClientView({ localInfo, items, mesa, loading = false }) {
             const detailTags = (Array.isArray(rawTags) ? rawTags : String(rawTags).split(/[,|]/))
               .map((tag) => typeof tag === "string" ? tag.trim() : tag?.[lang] || tag?.es || tag?.name)
               .filter(Boolean);
+            const detailsText = `${getDesc(selectedItem) || ""} ${detailTags.join(" ")}`.toLowerCase();
+            const isColdDish = /fr[ií]o|cold|gelad|bebida|ensalada/.test(detailsText);
+            const TemperatureIcon = isColdDish ? Snowflake : Flame;
+            const temperatureLabel = /caliente|hot|quente/.test(detailsText)
+              ? (lang === "en" ? "Served hot" : lang === "pt" ? "Servido quente" : "Se sirve caliente")
+              : isColdDish
+                ? (lang === "en" ? "Served cold" : lang === "pt" ? "Servido frio" : "Se sirve frío")
+                : (lang === "en" ? "Fresh daily" : lang === "pt" ? "Preparado no dia" : "Preparado al día");
+            const accompaniment = /arroz|rice/.test(detailsText)
+              ? (lang === "en" ? "With rice" : lang === "pt" ? "Con arroz" : "Con arroz")
+              : /pur[eé]|potato/.test(detailsText)
+                ? (lang === "en" ? "With potatoes" : lang === "pt" ? "Com batata" : "Con puré")
+                : INITIAL_CATEGORIES.find((category) => category.id === selectedItem.cat)?.[lang]
+                  || selectedItem.cat
+                  || (lang === "en" ? "House recipe" : lang === "pt" ? "Receita da casa" : "Receta de la casa");
 
             return (
               <motion.div
@@ -1464,10 +1482,10 @@ function ClientView({ localInfo, items, mesa, loading = false }) {
                   animate={{ y: 0 }}
                   exit={{ y: "100%" }}
                   transition={{ type: "spring", stiffness: 320, damping: 34, mass: 0.85 }}
-                  className="max-h-[92dvh] w-full max-w-xl overflow-hidden rounded-t-[28px] bg-[var(--toli-bg)] text-[var(--toli-cream)] shadow-2xl sm:rounded-[28px]"
+                  className="max-h-[92dvh] w-full max-w-xl overflow-hidden rounded-t-[32px] bg-[var(--toli-surface)] text-[var(--toli-cream)] shadow-2xl"
                 >
                   <div className="max-h-[92dvh] overflow-y-auto overscroll-contain">
-                  <div className="relative aspect-[4/3] w-full overflow-hidden bg-neutral-200">
+                  <div className="relative aspect-[4/3] w-full overflow-hidden bg-[var(--toli-surface-2)]">
                     {selectedItem.image ? <img src={selectedItem.image} alt={`${getName(selectedItem)} — ${localInfo?.nombre || "My Toli"}`} className={`h-full w-full object-cover ${selectedItem.available === false ? "grayscale opacity-70" : ""}`} /> : <div className="flex h-full w-full items-center justify-center text-sm font-black tracking-widest text-neutral-500">{localInfo?.nombre || "My Toli"}</div>}
                     <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-black/10 to-black/20" />
                     <div onPointerDown={(event) => detailDragControls.start(event)} className="absolute left-1/2 top-0 z-10 flex h-10 w-16 -translate-x-1/2 touch-none items-center justify-center" aria-hidden="true"><span className="h-1.5 w-10 rounded-full bg-white/80" /></div>
@@ -1479,26 +1497,47 @@ function ClientView({ localInfo, items, mesa, loading = false }) {
                     >
                       <X size={20} aria-hidden="true" />
                     </button>
-                    <div className="absolute bottom-4 left-5 right-5 flex items-end justify-between gap-3 text-white">
-                      <div className="min-w-0">
-                        <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-white/90">{selectedItem.cat || localInfo?.nombre || "My Toli"}</p>
-                        <h2 id="dish-sheet-title" className="mt-1 line-clamp-2 text-2xl font-black leading-tight text-white drop-shadow-lg">{getName(selectedItem)}</h2>
-                      </div>
-                      <span className="font-toli-display shrink-0 whitespace-nowrap text-lg font-bold tabular-nums text-[var(--toli-accent)] drop-shadow-lg">{formatPrice(selectedItem.price, lang)}</span>
-                    </div>
+                    <svg className="absolute -bottom-px left-0 z-[1] h-10 w-full" viewBox="0 0 720 64" preserveAspectRatio="none" aria-hidden="true">
+                      <path d="M0 40C125 60 190 6 330 25C470 45 560 58 720 18V64H0V40Z" fill="var(--toli-surface)" />
+                    </svg>
                   </div>
 
-                  <div className="space-y-5 px-5 pb-7 pt-5">
+                  <div className="relative z-[2] space-y-5 bg-[var(--toli-surface)] px-5 pb-7 pt-1">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        {selectedItem.featured && <span className="toli-tape mb-2 text-[9px]">{lang === "en" ? "Recommended" : lang === "pt" ? "Recomendado" : "Recomendado"}</span>}
+                        <h2 id="dish-sheet-title" className="font-toli-display text-2xl font-bold leading-tight text-[var(--toli-cream)]">{getName(selectedItem)}</h2>
+                      </div>
+                      <span className="font-toli-display shrink-0 whitespace-nowrap pt-1 text-lg font-bold tabular-nums text-[var(--toli-accent)]">{formatPrice(selectedItem.price, lang)}</span>
+                    </div>
                     {selectedItem.portion && <p className="text-xs font-semibold text-[var(--toli-muted)]">{selectedItem.portion}</p>}
-                    <p className="text-sm leading-relaxed text-[var(--toli-cream)]">{getDesc(selectedItem) || (lang === "en" ? "A house favorite, prepared fresh." : lang === "pt" ? "Um favorito da casa, preparado na hora." : "Un favorito de la casa, preparado al momento.")}</p>
+                    <p className="text-sm leading-relaxed text-[var(--toli-muted)]">{getDesc(selectedItem) || (lang === "en" ? "A house favorite, prepared fresh." : lang === "pt" ? "Um favorito da casa, preparado na hora." : "Un favorito de la casa, preparado al momento.")}</p>
                     {hasVideo && <video src={selectedItem.video} poster={selectedItem.image || undefined} controls playsInline preload="metadata" aria-label={lang === "en" ? `Video of ${getName(selectedItem)}` : lang === "pt" ? `Vídeo de ${getName(selectedItem)}` : `Video de ${getName(selectedItem)}`} className="aspect-video w-full rounded-2xl bg-black object-cover" />}
                     {detailTags.length > 0 && <div className="flex flex-wrap gap-2" aria-label={lang === "en" ? "Tags and allergens" : lang === "pt" ? "Tags e alérgenos" : "Etiquetas y alérgenos"}>{detailTags.map((tag, index) => <span key={`${tag}-${index}`} className="rounded-full border border-[var(--toli-border)] bg-[var(--toli-surface-2)] px-3 py-1.5 text-[11px] font-semibold text-[var(--toli-muted)]">{tag}</span>)}</div>}
 
-                    <button type="button" onClick={(event) => handleLike(event, selectedItem)} className={`flex min-h-12 w-full items-center justify-center gap-2 rounded-full border text-sm font-black transition-colors ${itemLiked ? "border-[var(--toli-accent)] bg-[var(--toli-accent)] text-[var(--toli-accent-dark)]" : "border-[var(--toli-border)] bg-[var(--toli-surface)] text-[var(--toli-cream)]"}`} aria-pressed={itemLiked} aria-label={itemLiked ? (lang === "en" ? `Remove ${getName(selectedItem)} from favorites` : `Quitar ${getName(selectedItem)} de favoritos`) : (lang === "en" ? `Like ${getName(selectedItem)}` : `Me gusta ${getName(selectedItem)}`)}>
+                    <div className="grid grid-cols-3 divide-x divide-[var(--toli-border)] border-y border-[var(--toli-border)] py-3">
+                      <div className="flex min-w-0 flex-col items-center gap-1.5 px-2 text-center">
+                        <TemperatureIcon size={17} strokeWidth={1.6} className="text-[var(--toli-accent)]" aria-hidden="true" />
+                        <span className="text-[9px] font-bold uppercase tracking-wide text-[var(--toli-muted)]">{lang === "en" ? "Temperature" : lang === "pt" ? "Temperatura" : "Temperatura"}</span>
+                        <span className="text-[10px] font-semibold leading-tight text-[var(--toli-cream)]">{temperatureLabel}</span>
+                      </div>
+                      <div className="flex min-w-0 flex-col items-center gap-1.5 px-2 text-center">
+                        <UtensilsCrossed size={17} strokeWidth={1.6} className="text-[var(--toli-accent)]" aria-hidden="true" />
+                        <span className="text-[9px] font-bold uppercase tracking-wide text-[var(--toli-muted)]">{lang === "en" ? "Goes with" : lang === "pt" ? "Acompanha" : "Acompañamiento"}</span>
+                        <span className="text-[10px] font-semibold leading-tight text-[var(--toli-cream)]">{accompaniment}</span>
+                      </div>
+                      <div className="flex min-w-0 flex-col items-center gap-1.5 px-2 text-center">
+                        <Microwave size={17} strokeWidth={1.6} className="text-[var(--toli-accent)]" aria-hidden="true" />
+                        <span className="text-[9px] font-bold uppercase tracking-wide text-[var(--toli-muted)]">{lang === "en" ? "Container" : lang === "pt" ? "Embalagem" : "Envase"}</span>
+                        <span className="text-[10px] font-semibold leading-tight text-[var(--toli-cream)]">{lang === "en" ? "Microwave safe" : lang === "pt" ? "Apto para micro-ondas" : "Apto microondas"}</span>
+                      </div>
+                    </div>
+
+                    <motion.button type="button" onClick={(event) => handleLike(event, selectedItem)} whileTap={{ scale: 0.97 }} animate={likeAnimatingId === itemId ? { scale: [1, 1.035, 1] } : { scale: 1 }} transition={{ type: "spring", stiffness: 420, damping: 22 }} className={`flex min-h-12 w-full items-center justify-center gap-2 rounded-full border text-sm font-black transition-colors ${itemLiked ? "border-[var(--toli-accent)] bg-[var(--toli-accent)] text-[var(--toli-accent-dark)]" : "border-[var(--toli-border)] bg-[var(--toli-surface-2)] text-[var(--toli-cream)]"}`} aria-pressed={itemLiked} aria-label={itemLiked ? (lang === "en" ? `Remove ${getName(selectedItem)} from favorites` : `Quitar ${getName(selectedItem)} de favoritos`) : (lang === "en" ? `Like ${getName(selectedItem)}` : `Me gusta ${getName(selectedItem)}`)}>
                       <Heart size={19} className={itemLiked ? "fill-current" : ""} />
                       {itemLiked ? (lang === "en" ? "Saved to favorites" : lang === "pt" ? "Salvo nos favoritos" : "Guardado en tus favoritos") : (lang === "en" ? "Add to favorites" : lang === "pt" ? "Adicionar aos favoritos" : "Agregar a favoritos")}
                       <span className="tabular-nums">{likesConteo[selectedItem.id] || 0}</span>
-                    </button>
+                    </motion.button>
 
                     <section className="rounded-2xl border border-[var(--toli-border)] bg-[var(--toli-surface)] p-4" aria-label={lang === "en" ? "Rate this dish" : lang === "pt" ? "Avalie este prato" : "Califica este plato"}>
                       <div className="flex items-center justify-between gap-2">
@@ -1514,7 +1553,7 @@ function ClientView({ localInfo, items, mesa, loading = false }) {
                         <span className="text-[10px] font-semibold text-[var(--toli-muted)]">{lang === "en" ? "You might like" : lang === "pt" ? "Você também pode gostar" : "También te puede gustar"}</span>
                       </div>
                       <div className="no-scrollbar flex snap-x gap-3 overflow-x-auto pb-1">
-                        {suggestedItems.map((suggestion) => <button key={suggestion.id} type="button" onClick={() => { registrarEvento(localSlug, suggestion.id, "substitute_click"); setSelectedItem(suggestion); setRatingMessage(""); setRatingDismissedId(null); }} className="flex min-w-[220px] snap-start items-center gap-3 rounded-2xl border border-[var(--toli-border)] bg-[var(--toli-surface)] p-2 text-left">
+                        {suggestedItems.map((suggestion) => <button key={suggestion.id} type="button" onClick={() => { registrarEvento(localSlug, suggestion.id, "substitute_click"); setSelectedItem(suggestion); setRatingMessage(""); setRatingDismissedId(null); }} className="flex min-w-[220px] snap-start items-center gap-3 rounded-2xl border border-[var(--toli-border)] bg-[var(--toli-surface-2)] p-2 text-left">
                           {suggestion.image ? <img src={suggestion.image} alt={`${getName(suggestion)} — ${localInfo?.nombre || "My Toli"}`} loading="lazy" className={`h-16 w-16 shrink-0 rounded-xl object-cover ${suggestion.available === false ? "grayscale opacity-60" : ""}`} /> : <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-[var(--toli-surface-2)] text-[9px] font-black text-[var(--toli-muted)]">MYTOLI</span>}
                           <span className="min-w-0"><span className="font-toli-display block line-clamp-2 text-xs font-bold text-[var(--toli-cream)]">{getName(suggestion)}</span><span className="font-toli-display mt-1 block text-[11px] font-bold tabular-nums text-[var(--toli-accent)]">{formatPrice(suggestion.price, lang)}</span></span>
                         </button>)}
