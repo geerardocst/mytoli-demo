@@ -1378,36 +1378,27 @@ function ClientView({ localInfo, items, mesa, loading = false }) {
                   const isAvailable = item.available !== false;
                   const animateOnEntry = index < 4;
                   return (
-                    <div className="p-3.5">
-                        <div className="flex flex-col gap-1">
-                          <h3 className="font-toli-display line-clamp-2 min-h-[2.6rem] text-[17px] font-bold leading-snug text-[var(--toli-cream)]">
-                            {getName(item)}
-                          </h3>
-                          <span className="font-toli-display text-xl font-black tracking-tight tabular-nums text-[var(--toli-accent)]">
-                            {formatPrice(item.price, lang)}
-                          </span>
-                        </div>
-                        <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-                          <span className="max-w-full truncate rounded-full border border-[var(--toli-accent)]/35 bg-[var(--toli-surface-2)] px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-[var(--toli-cream)]">
-                            {String(item.cat || "MYTOLI").toLowerCase() === "chilena"
-                              ? (lang === "en" ? "Chilean food" : lang === "pt" ? "Comida chilena" : "Comida chilena")
-                              : (item.cat || "MYTOLI")}
-                          </span>
-                        </div>
-                        {!isAvailable && (
-                          <button
-                            type="button"
-                            onClick={(event) => {
-                              event.stopPropagation();
-                              registrarEvento(localSlug, item.id, "agotado");
-                              showAlternatives(item);
-                            }}
-                            className="mt-2.5 w-full rounded-full bg-[var(--toli-surface-2)] px-2.5 py-2 text-[11px] font-bold text-[var(--toli-cream)]"
-                          >
-                            {lang === "en" ? "See alternatives" : lang === "pt" ? "Ver alternativas" : "Ver alternativas"}
-                          </button>
-                        )}
+                    <motion.article data-impression-id={id} key={item.id} initial={animateOnEntry ? { opacity: 0, y: 10 } : false} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1], delay: animateOnEntry ? index * 0.04 : 0 }} onClick={() => { registrarEvento(localSlug, item.id, "vista"); if (!isAvailable) registrarEvento(localSlug, item.id, "out_of_stock_view"); setSelectedItem(item); setRatingMessage(""); setRatingDismissedId(null); }} className="overflow-hidden rounded-2xl border border-[var(--toli-border)] bg-[var(--toli-surface)] shadow-sm">
+                      <div className="relative aspect-[4/5] overflow-hidden bg-neutral-200">
+                        {item.image ? <img src={item.image} alt={`${getName(item)} — ${localInfo?.nombre || "My Toli"}`} loading="lazy" className={`h-full w-full object-cover ${isAvailable ? "" : "grayscale opacity-60"}`} /> : <div className="flex h-full w-full items-center justify-center bg-[var(--toli-surface-2)] text-xs font-black tracking-widest text-[var(--toli-muted)]">MYTOLI</div>}
+                        {recommendedIds.has(id) && <span className="toli-tape absolute left-2 top-2 text-[9px]">{lang === "en" ? "Recommended" : lang === "pt" ? "Recomendado" : "Recomendado"}</span>}
+                        {!isAvailable && <span className="absolute bottom-2 left-2 rounded-full bg-black/80 px-2 py-1 text-[9px] font-black text-white">{lang === "en" ? "Sold out today" : lang === "pt" ? "Esgotado hoje" : "Agotado hoy"}</span>}
+                        <motion.button type="button" onClick={(event) => handleLike(event, item)} whileTap={{ scale: 0.92 }} animate={likeAnimatingId === id ? { scale: [1, 1.15, 1] } : { scale: 1 }} transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }} className={`absolute right-2 top-2 flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full px-2.5 shadow-md backdrop-blur-md ${isLiked ? "bg-[var(--toli-accent)] text-[var(--toli-accent-dark)]" : "bg-[var(--toli-surface)] text-[var(--toli-cream)]"}`} aria-label={isLiked ? (lang === "en" ? "Unlike dish" : "Quitar de tus favoritos") : (lang === "en" ? "Like dish" : "Agregar a tus favoritos")} aria-pressed={isLiked}>
+                          <Heart size={17} className={isLiked ? "fill-current" : ""} />
+                          <span className="text-xs font-black tabular-nums">{likesConteo[item.id] || 0}</span>
+                        </motion.button>
                       </div>
+                      <div className="p-3">
+                        <div className="flex items-start justify-between gap-1.5">
+                          <h3 className="font-toli-display line-clamp-2 min-h-10 flex-1 text-sm font-bold leading-tight text-[var(--toli-cream)]">{getName(item)}</h3>
+                          <span className="font-toli-display shrink-0 whitespace-nowrap text-xs font-bold tabular-nums text-[var(--toli-accent)]">{formatPrice(item.price, lang)}</span>
+                        </div>
+                        <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                          <span className="max-w-full truncate rounded-full bg-[var(--toli-surface-2)] px-2 py-1 text-[9px] font-bold uppercase tracking-wide text-[var(--toli-muted)]">{item.cat || "MYTOLI"}</span>
+                        </div>
+                        {!isAvailable && <button type="button" onClick={(event) => { event.stopPropagation(); registrarEvento(localSlug, item.id, "agotado"); showAlternatives(item); }} className="mt-2 w-full rounded-full bg-[var(--toli-surface-2)] px-2.5 py-2 text-[10px] font-bold text-[var(--toli-cream)]">{lang === "en" ? "See alternatives" : lang === "pt" ? "Ver alternativas" : "Ver alternativas"}</button>}
+                      </div>
+                    </motion.article>
                   );
                 })}
               </div>
