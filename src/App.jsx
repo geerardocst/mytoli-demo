@@ -1556,35 +1556,56 @@ function ClientView({ localInfo, items, mesa, loading = false }) {
   </div>
 
                   <div className="relative z-[2] space-y-5 bg-[var(--toli-surface)] px-5 pb-7 pt-1">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        {selectedItem.featured && <span className="toli-tape mb-2 text-[9px]">{lang === "en" ? "Recommended" : lang === "pt" ? "Recomendado" : "Recomendado"}</span>}
-                        <h2 id="dish-sheet-title" className="font-toli-display text-2xl font-bold leading-tight text-[var(--toli-cream)]">{getName(selectedItem)}</h2>
-                      </div>
-                      <span className="font-toli-display shrink-0 whitespace-nowrap pt-1 text-lg font-bold tabular-nums text-[var(--toli-accent)]">{formatPrice(selectedItem.price, lang)}</span>
-                    </div>
-                    {selectedItem.portion && <p className="text-xs font-semibold text-[var(--toli-muted)]">{selectedItem.portion}</p>}
-                    <p className="text-sm leading-relaxed text-[var(--toli-muted)]">{getDesc(selectedItem) || (lang === "en" ? "A house favorite, prepared fresh." : lang === "pt" ? "Um favorito da casa, preparado na hora." : "Un favorito de la casa, preparado al momento.")}</p>
-                    {hasVideo && <video src={selectedItem.video} poster={selectedItem.image || undefined} controls playsInline preload="metadata" aria-label={lang === "en" ? `Video of ${getName(selectedItem)}` : lang === "pt" ? `Vídeo de ${getName(selectedItem)}` : `Video de ${getName(selectedItem)}`} className="aspect-video w-full rounded-2xl bg-black object-cover" />}
-                    {detailTags.length > 0 && <div className="flex flex-wrap gap-2" aria-label={lang === "en" ? "Tags and allergens" : lang === "pt" ? "Tags e alérgenos" : "Etiquetas y alérgenos"}>{detailTags.map((tag, index) => <span key={`${tag}-${index}`} className="rounded-full border border-[var(--toli-border)] bg-[var(--toli-surface-2)] px-3 py-1.5 text-[11px] font-semibold text-[var(--toli-muted)]">{tag}</span>)}</div>}
+  <div>
+    {selectedItem.featured && (
+      <span className="toli-tape mb-2.5 inline-block text-[10px]">
+        {lang === "en" ? "Recommended" : lang === "pt" ? "Recomendado" : "Recomendado"}
+      </span>
+    )}
+    <h2 id="dish-sheet-title" className="font-toli-display text-3xl font-bold leading-tight text-[var(--toli-cream)]">
+      {getName(selectedItem)}
+    </h2>
+    <div className="mt-2 flex items-baseline gap-2.5">
+      <span className="font-toli-display text-4xl font-black tracking-tight tabular-nums text-[var(--toli-accent)]">
+        {formatPrice(selectedItem.price, lang)}
+      </span>
+      {selectedItem.portion && (
+        <span className="text-xs font-semibold text-[var(--toli-muted)]">· {selectedItem.portion}</span>
+      )}
+    </div>
+  </div>
 
-                    <div className="grid grid-cols-3 divide-x divide-[var(--toli-border)] border-y border-[var(--toli-border)] py-3">
-                      <div className="flex min-w-0 flex-col items-center gap-1.5 px-2 text-center">
-                        <TemperatureIcon size={17} strokeWidth={1.6} className="text-[var(--toli-accent)]" aria-hidden="true" />
-                        <span className="text-[9px] font-bold uppercase tracking-wide text-[var(--toli-muted)]">{lang === "en" ? "Temperature" : lang === "pt" ? "Temperatura" : "Temperatura"}</span>
-                        <span className="text-[10px] font-semibold leading-tight text-[var(--toli-cream)]">{temperatureLabel}</span>
-                      </div>
-                      <div className="flex min-w-0 flex-col items-center gap-1.5 px-2 text-center">
-                        <UtensilsCrossed size={17} strokeWidth={1.6} className="text-[var(--toli-accent)]" aria-hidden="true" />
-                        <span className="text-[9px] font-bold uppercase tracking-wide text-[var(--toli-muted)]">{lang === "en" ? "Goes with" : lang === "pt" ? "Acompanha" : "Acompañamiento"}</span>
-                        <span className="text-[10px] font-semibold leading-tight text-[var(--toli-cream)]">{accompaniment}</span>
-                      </div>
-                      <div className="flex min-w-0 flex-col items-center gap-1.5 px-2 text-center">
-                        <Microwave size={17} strokeWidth={1.6} className="text-[var(--toli-accent)]" aria-hidden="true" />
-                        <span className="text-[9px] font-bold uppercase tracking-wide text-[var(--toli-muted)]">{lang === "en" ? "Container" : lang === "pt" ? "Embalagem" : "Envase"}</span>
-                        <span className="text-[10px] font-semibold leading-tight text-[var(--toli-cream)]">{lang === "en" ? "Microwave safe" : lang === "pt" ? "Apto para micro-ondas" : "Apto microondas"}</span>
-                      </div>
-                    </div>
+  <p className="text-[15px] leading-relaxed text-[var(--toli-muted)]">
+    {getDesc(selectedItem) || (lang === "en" ? "A house favorite, prepared fresh." : lang === "pt" ? "Um favorito da casa, preparado na hora." : "Un favorito de la casa, preparado al momento.")}
+  </p>
+
+  {detailTags.length > 0 && (
+    <div className="flex flex-wrap gap-2" aria-label={lang === "en" ? "Tags and allergens" : lang === "pt" ? "Tags e alérgenos" : "Etiquetas y alérgenos"}>
+      {detailTags.map((tag, index) => (
+        <span key={`${tag}-${index}`} className="rounded-full border border-[var(--toli-border)] bg-[var(--toli-surface-2)] px-3 py-1.5 text-[11px] font-semibold text-[var(--toli-muted)]">
+          {tag}
+        </span>
+      ))}
+    </div>
+  )}
+
+  <div className="grid grid-cols-3 divide-x divide-[var(--toli-border)] border-y border-[var(--toli-border)] py-3">
+    <div className="flex min-w-0 flex-col items-center gap-1.5 px-2 text-center">
+      <TemperatureIcon size={17} strokeWidth={1.6} className="text-[var(--toli-accent)]" aria-hidden="true" />
+      <span className="text-[9px] font-bold uppercase tracking-wide text-[var(--toli-muted)]">{lang === "en" ? "Temperature" : lang === "pt" ? "Temperatura" : "Temperatura"}</span>
+      <span className="text-[10px] font-semibold leading-tight text-[var(--toli-cream)]">{temperatureLabel}</span>
+    </div>
+    <div className="flex min-w-0 flex-col items-center gap-1.5 px-2 text-center">
+      <UtensilsCrossed size={17} strokeWidth={1.6} className="text-[var(--toli-accent)]" aria-hidden="true" />
+      <span className="text-[9px] font-bold uppercase tracking-wide text-[var(--toli-muted)]">{lang === "en" ? "Goes with" : lang === "pt" ? "Acompanha" : "Acompañamiento"}</span>
+      <span className="text-[10px] font-semibold leading-tight text-[var(--toli-cream)]">{accompaniment}</span>
+    </div>
+    <div className="flex min-w-0 flex-col items-center gap-1.5 px-2 text-center">
+      <Microwave size={17} strokeWidth={1.6} className="text-[var(--toli-accent)]" aria-hidden="true" />
+      <span className="text-[9px] font-bold uppercase tracking-wide text-[var(--toli-muted)]">{lang === "en" ? "Container" : lang === "pt" ? "Embalagem" : "Envase"}</span>
+      <span className="text-[10px] font-semibold leading-tight text-[var(--toli-cream)]">{lang === "en" ? "Microwave safe" : lang === "pt" ? "Apto para micro-ondas" : "Apto microondas"}</span>
+    </div>
+  </div>
 
                     <motion.button
                       key={`like-btn-${itemId}`}
